@@ -67,8 +67,6 @@ graph LR
     C --> D[total_with_tax: 220]
     E[tax_rate: 0.1] --> D
     
-    style C fill:#e1f5fe
-    style D fill:#c8e6c9
 ```
 
 #### **Real-World Examples:**
