@@ -4,13 +4,13 @@
 
 ```mermaid
 graph TD
-    A[🛒 ลูกค้าสั่งซื้อ] --> B[📋 เช็คข้อมูลสินค้า]
-    B --> C[💰 คำนวณราคา<br/>RuleFlow #1]
-    C --> D[🚚 คำนวณค่าส่ง<br/>RuleFlow #2]
-    D --> E[⭐ คำนวณคะแนน<br/>RuleFlow #3]
-    E --> F[📊 อัพเดทอันดับ<br/>RuleFlow #4]
-    F --> G[✅ บันทึกคำสั่งซื้อ]
-    G --> H[📧 ส่งการแจ้งเตือน]
+    A[🛒 ลูกค้าสั่งซื้อ] --> B[เช็คข้อมูลสินค้า]
+    B --> C[คำนวณราคา<br/>RuleFlow #1]
+    C --> D[คำนวณค่าส่ง<br/>RuleFlow #2]
+    D --> E[คำนวณคะแนน<br/>RuleFlow #3]
+    E --> F[อัพเดทอันดับ<br/>RuleFlow #4]
+    F --> G[บันทึกคำสั่งซื้อ]
+    G --> H[ส่งการแจ้งเตือน]
     
 
 ```
@@ -173,7 +173,7 @@ foreach ($orders as $order) {
     echo "ประหยัด: " . number_format($result['savings']) . " บาท\n";
     
     if ($order['is_new_product']) {
-        echo "⚠️ สินค้าใหม่ - ไม่มีส่วนลด\n";
+        echo "สินค้าใหม่ - ไม่มีส่วนลด\n";
     }
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
@@ -181,7 +181,7 @@ foreach ($orders as $order) {
 ?>
 ```
 
-### 2. ระบบค่าส่งอัจฉริยะ
+### 2. ระบบค่าส่ง
 
 ```mermaid
 graph TD
