@@ -25,7 +25,22 @@ Expression formulas are used for mathematical calculations and data manipulation
 | `%` | Modulo | `amount % 100` |
 | `()` | Grouping | `(a + b) * c` |
 
+#### **Built-in Functions:**
+
+| Function | Description | Example |
+|----------|-------------|---------|
+| `max(a, b)` | Maximum value | `max(salary, minimum_wage)` |
+| `min(a, b)` | Minimum value | `min(score, 100)` |
+| `abs(x)` | Absolute value | `abs(profit_loss)` |
+| `round(x, digits)` | Round number | `round(price, 2)` |
+| `ceil(x)` | Round up | `ceil(days_needed)` |
+| `floor(x)` | Round down | `floor(discount_rate * 100)` |
+| `sqrt(x)` | Square root | `sqrt(area)` |
+
 #### **Variable References ($notation):**
+
+Store intermediate calculations for reuse:
+
 ```json
 {
   "formulas": [
@@ -44,20 +59,19 @@ Expression formulas are used for mathematical calculations and data manipulation
 }
 ```
 
-#### **Built-in Functions:**
+**Calculation Flow:**
+```mermaid
+graph LR
+    A[price: 100] --> C[subtotal: 200]
+    B[quantity: 2] --> C
+    C --> D[total_with_tax: 220]
+    E[tax_rate: 0.1] --> D
+    
+    style C fill:#e1f5fe
+    style D fill:#c8e6c9
+```
 
-| Function | Description | Example |
-|----------|-------------|---------|
-| `max(a, b)` | Maximum value | `max(salary, minimum_wage)` |
-| `min(a, b)` | Minimum value | `min(score, 100)` |
-| `abs(x)` | Absolute value | `abs(profit_loss)` |
-| `round(x, digits)` | Round number | `round(price, 2)` |
-| `ceil(x)` | Round up | `ceil(days_needed)` |
-| `floor(x)` | Round down | `floor(discount_rate * 100)` |
-| `sqrt(x)` | Square root | `sqrt(area)` |
-| `percentage(part, whole)` | Percentage | `percentage(correct, total)` |
-
-#### **Examples:**
+#### **Real-World Examples:**
 
 **BMI Calculator:**
 ```json
@@ -93,14 +107,9 @@ Expression formulas are used for mathematical calculations and data manipulation
       "as": "$rate"
     },
     {
-      "id": "payment_factor",
-      "formula": "$rate * ((1 + $rate) ** months) / (((1 + $rate) ** months) - 1)",
-      "inputs": ["$rate", "months"]
-    },
-    {
       "id": "monthly_payment",
-      "formula": "principal * payment_factor",
-      "inputs": ["principal", "payment_factor"]
+      "formula": "principal * ($rate * ((1 + $rate) ** months)) / (((1 + $rate) ** months) - 1)",
+      "inputs": ["principal", "$rate", "months"]
     }
   ]
 }
@@ -108,7 +117,7 @@ Expression formulas are used for mathematical calculations and data manipulation
 
 ### 2.2 Switch/Case Logic
 
-Switch logic is used for conditional value selection, similar to if-else or switch statements.
+Switch logic is used for conditional value selection, similar to if-else statements.
 
 #### **Basic Syntax:**
 ```json
@@ -134,9 +143,11 @@ Switch logic is used for conditional value selection, similar to if-else or swit
 | `<=` | Less or equal | `{"op": "<=", "value": 65}` |
 | `between` | Range check | `{"op": "between", "value": [18, 65]}` |
 | `in` | Value in list | `{"op": "in", "value": ["A", "B", "C"]}` |
-| `not_in` | Value not in list | `{"op": "not_in", "value": ["blocked", "suspended"]}` |
+| `not_in` | Value not in list | `{"op": "not_in", "value": ["blocked"]}` |
 
-#### **Multiple Conditions:**
+#### **Decision Flow Example:**
+
+**Shipping Cost Calculator:**
 ```json
 {
   "id": "shipping_cost",
@@ -150,7 +161,22 @@ Switch logic is used for conditional value selection, similar to if-else or swit
 }
 ```
 
+**Logic Flow:**
+```mermaid
+graph TD
+    A[Package Weight] --> B{Weight ≤ 1kg?}
+    B -->|Yes| C[50 THB]
+    B -->|No| D{Weight ≤ 5kg?}
+    D -->|Yes| E[100 THB]
+    D -->|No| F{Weight ≤ 10kg?}
+    F -->|Yes| G[150 THB]
+    F -->|No| H[200 THB]
+```
+
 #### **Using set_vars for Multiple Outputs:**
+
+Set multiple variables based on a single condition:
+
 ```json
 {
   "id": "credit_decision",
@@ -177,9 +203,7 @@ Switch logic is used for conditional value selection, similar to if-else or swit
 }
 ```
 
-#### **Examples:**
-
-**Student Grading System:**
+#### **Student Grading System:**
 ```json
 {
   "formulas": [
@@ -203,43 +227,19 @@ Switch logic is used for conditional value selection, similar to if-else or swit
 }
 ```
 
-**Insurance Premium Calculator:**
-```json
-{
-  "formulas": [
-    {
-      "id": "base_premium",
-      "switch": "vehicle_type",
-      "when": [
-        {"if": {"op": "==", "value": "motorcycle"}, "result": 5000},
-        {"if": {"op": "==", "value": "car"}, "result": 12000},
-        {"if": {"op": "==", "value": "truck"}, "result": 20000}
-      ],
-      "default": 15000
-    },
-    {
-      "id": "age_multiplier",
-      "switch": "driver_age",
-      "when": [
-        {"if": {"op": "between", "value": [18, 25]}, "result": 1.5},
-        {"if": {"op": "between", "value": [26, 35]}, "result": 1.0},
-        {"if": {"op": "between", "value": [36, 55]}, "result": 0.9},
-        {"if": {"op": ">", "value": 55}, "result": 1.1}
-      ],
-      "default": 1.2
-    },
-    {
-      "id": "final_premium",
-      "formula": "base_premium * age_multiplier",
-      "inputs": ["base_premium", "age_multiplier"]
-    }
-  ]
-}
-```
+**Grading Scale:**
+
+| Score Range | Letter Grade | Description |
+|-------------|--------------|-------------|
+| 90-100 | A | Excellent |
+| 80-89 | B | Good |
+| 70-79 | C | Satisfactory |
+| 60-69 | D | Needs Improvement |
+| 0-59 | F | Fail |
 
 ### 2.3 Accumulative Scoring
 
-Accumulative scoring ใช้สำหรับการรวมคะแนนจากหลายๆ ปัจจัย เหมาะสำหรับระบบการประเมินที่ซับซ้อน
+Accumulative scoring combines points from multiple factors to calculate a total score.
 
 #### **Basic Syntax:**
 ```json
@@ -249,20 +249,20 @@ Accumulative scoring ใช้สำหรับการรวมคะแน�
     {
       "var": "variable_name",
       "ranges": [
-        {"if": {"op": ">=", "value": 90}, "result": 25},
-        {"if": {"op": ">=", "value": 80}, "result": 20}
+        {"if": {"op": ">=", "value": 90}, "result": 25}
       ]
     }
   ]
 }
 ```
 
-#### **Progressive Scoring Example:**
+#### **Employee Performance Example:**
+
 ```json
 {
   "formulas": [
     {
-      "id": "employee_performance_score",
+      "id": "performance_score",
       "rules": [
         {
           "var": "sales_achievement",
@@ -299,6 +299,36 @@ Accumulative scoring ใช้สำหรับการรวมคะแน�
 }
 ```
 
+**Scoring Breakdown:**
+
+| Category | Weight | Excellent | Good | Satisfactory |
+|----------|--------|-----------|------|--------------|
+| **Sales Achievement** | 30pts | ≥120%: 30pts | ≥100%: 25pts | ≥80%: 15pts |
+| **Customer Satisfaction** | 25pts | ≥4.5: 25pts | ≥4.0: 20pts | ≥3.5: 10pts |
+| **Team Collaboration** | 20pts | ≥90: 20pts | ≥80: 15pts | ≥70: 10pts |
+| **Innovation** | 15pts | >0: 15pts | 0: 0pts | |
+| **Total** | 90pts | Outstanding | Good | Needs Improvement |
+
+**Scoring Logic Flow:**
+```mermaid
+graph TD
+    A[Employee Evaluation] --> B[Sales Achievement]
+    A --> C[Customer Satisfaction]
+    A --> D[Team Collaboration]
+    A --> E[Innovation Projects]
+    
+    B --> F[Score Calculation]
+    C --> F
+    D --> F
+    E --> F
+    
+    F --> G{Total Score}
+    G -->|≥80 points| H[Outstanding]
+    G -->|60-79 points| I[Good]
+    G -->|40-59 points| J[Satisfactory]
+    G -->|<40 points| K[Needs Improvement]
+```
+
 #### **Credit Scoring Example:**
 ```json
 {
@@ -329,20 +359,6 @@ Accumulative scoring ใช้สำหรับการรวมคะแน�
             {"if": {"op": ">=", "value": 5}, "result": 12},
             {"if": {"op": ">=", "value": 2}, "result": 8}
           ]
-        },
-        {
-          "var": "account_types",
-          "ranges": [
-            {"if": {"op": ">=", "value": 4}, "result": 10},
-            {"if": {"op": ">=", "value": 2}, "result": 7}
-          ]
-        },
-        {
-          "var": "new_credit_inquiries",
-          "ranges": [
-            {"if": {"op": "==", "value": 0}, "result": 10},
-            {"if": {"op": "<=", "value": 2}, "result": 5}
-          ]
         }
       ]
     },
@@ -350,8 +366,7 @@ Accumulative scoring ใช้สำหรับการรวมคะแน�
       "id": "credit_rating",
       "switch": "credit_score_total",
       "when": [
-        {"if": {"op": ">=", "value": 90}, "result": "Excellent"},
-        {"if": {"op": ">=", "value": 80}, "result": "Very Good"},
+        {"if": {"op": ">=", "value": 80}, "result": "Excellent"},
         {"if": {"op": ">=", "value": 70}, "result": "Good"},
         {"if": {"op": ">=", "value": 60}, "result": "Fair"}
       ],
@@ -364,6 +379,9 @@ Accumulative scoring ใช้สำหรับการรวมคะแน�
 ### 2.4 Testing & Validation
 
 #### **Configuration Validation:**
+
+Always validate your configuration before use:
+
 ```php
 // Validate configuration structure
 $validation = $ruleFlow->validateConfig($config);
@@ -374,46 +392,28 @@ if (!$validation['valid']) {
         echo "- $error\n";
     }
 }
-
-if (!empty($validation['warnings'])) {
-    echo "Warnings:\n";
-    foreach ($validation['warnings'] as $warning) {
-        echo "- $warning\n";
-    }
-}
 ```
 
 #### **Input Validation:**
+
+Check individual fields and partial data:
+
 ```php
 // Validate individual field
 $fieldValidation = $ruleFlow->validateField('age', 25, $config);
-if (!$fieldValidation['valid']) {
-    foreach ($fieldValidation['errors'] as $error) {
-        echo "Field error: " . $error['message'] . "\n";
-    }
-}
 
-// Validate partial inputs (useful for forms)
+// Validate partial inputs (useful for progressive forms)
 $partialInputs = ['name' => 'John', 'age' => 30];
 $partialValidation = $ruleFlow->validatePartial($partialInputs, $config);
 
 echo "Completion: " . round($partialValidation['overall_progress']) . "%\n";
-echo "Missing fields: " . count($partialValidation['missing_required']) . "\n";
 ```
 
-#### **Error Handling Patterns:**
+#### **Error Handling Best Practices:**
 
-**Graceful Error Handling:**
 ```php
 try {
     $result = $ruleFlow->evaluate($config, $inputs);
-    
-    // Check for calculation errors
-    if (isset($result['errors']) && !empty($result['errors'])) {
-        foreach ($result['errors'] as $error) {
-            echo "Calculation warning: $error\n";
-        }
-    }
     
     // Process results
     processResults($result);
@@ -421,7 +421,7 @@ try {
 } catch (RuleFlowException $e) {
     // Handle configuration or input errors
     logError("RuleFlow error: " . $e->getMessage());
-    showUserFriendlyError("Unable to process your request. Please check your inputs.");
+    showUserFriendlyError("Please check your inputs and try again.");
     
 } catch (Exception $e) {
     // Handle unexpected errors
@@ -432,80 +432,83 @@ try {
 
 #### **Testing Strategies:**
 
+**Edge Cases to Test:**
+
+| Test Case | Input | Expected Behavior |
+|-----------|-------|------------------|
+| **Zero Values** | `price: 0, quantity: 1` | Should handle gracefully |
+| **Large Numbers** | `price: 999999` | Should not overflow |
+| **Negative Values** | `discount: -10` | Should validate appropriately |
+| **Missing Data** | `price: null` | Should provide clear error |
+| **Invalid Types** | `price: "invalid"` | Should reject with error message |
+
 **Unit Testing Example:**
 ```php
-class RuleFlowTest extends PHPUnit\Framework\TestCase 
+class BasicRuleTest extends PHPUnit\Framework\TestCase 
 {
     private $ruleFlow;
-    private $discountConfig;
     
     public function setUp(): void 
     {
         $this->ruleFlow = new RuleFlow();
-        $this->discountConfig = [
+    }
+    
+    public function testBasicCalculation(): void 
+    {
+        $config = [
             'formulas' => [
                 [
-                    'id' => 'discount_amount',
-                    'formula' => 'order_total * discount_rate',
-                    'inputs' => ['order_total', 'discount_rate']
+                    'id' => 'total',
+                    'formula' => 'price * quantity',
+                    'inputs' => ['price', 'quantity']
                 ]
             ]
         ];
+        
+        $inputs = ['price' => 100, 'quantity' => 2];
+        $result = $this->ruleFlow->evaluate($config, $inputs);
+        
+        $this->assertEquals(200, $result['total']);
     }
     
-    public function testBasicDiscount(): void 
+    public function testGradingSystem(): void 
     {
-        $inputs = ['order_total' => 100, 'discount_rate' => 0.1];
-        $result = $this->ruleFlow->evaluate($this->discountConfig, $inputs);
+        $config = [
+            'formulas' => [
+                [
+                    'id' => 'grade',
+                    'switch' => 'score',
+                    'when' => [
+                        {'if' => ['op' => '>=', 'value' => 90], 'result' => 'A'},
+                        {'if' => ['op' => '>=', 'value' => 80], 'result' => 'B'}
+                    ],
+                    'default' => 'F'
+                ]
+            ]
+        ];
         
-        $this->assertEquals(10, $result['discount_amount']);
-    }
-    
-    public function testZeroDiscount(): void 
-    {
-        $inputs = ['order_total' => 100, 'discount_rate' => 0];
-        $result = $this->ruleFlow->evaluate($this->discountConfig, $inputs);
+        // Test excellent score
+        $result1 = $this->ruleFlow->evaluate($config, ['score' => 95]);
+        $this->assertEquals('A', $result1['grade']);
         
-        $this->assertEquals(0, $result['discount_amount']);
-    }
-    
-    public function testInvalidInput(): void 
-    {
-        $this->expectException(RuleFlowException::class);
+        // Test good score
+        $result2 = $this->ruleFlow->evaluate($config, ['score' => 85]);
+        $this->assertEquals('B', $result2['grade']);
         
-        $inputs = ['order_total' => 'invalid']; // Missing discount_rate
-        $this->ruleFlow->evaluate($this->discountConfig, $inputs);
+        // Test failing score
+        $result3 = $this->ruleFlow->evaluate($config, ['score' => 70]);
+        $this->assertEquals('F', $result3['grade']);
     }
 }
 ```
 
-**Edge Case Testing:**
-```php
-$edgeCases = [
-    // Zero values
-    ['price' => 0, 'quantity' => 1, 'expected' => 0],
-    
-    // Large numbers
-    ['price' => 999999, 'quantity' => 999, 'expected' => 999999 * 999],
-    
-    // Decimal precision
-    ['price' => 10.99, 'quantity' => 3, 'expected' => 32.97],
-    
-    // Negative values (if allowed)
-    ['price' => -50, 'quantity' => 2, 'expected' => -100]
-];
+**Key Testing Points:**
+- **Configuration Validity**: Ensure JSON structure is correct
+- **Input Validation**: Test with various data types and edge cases
+- **Business Logic**: Verify calculations match requirements
+- **Error Handling**: Confirm graceful failure for invalid inputs
+- **Performance**: Test with realistic data volumes
 
-foreach ($edgeCases as $testCase) {
-    $inputs = [
-        'price' => $testCase['price'], 
-        'quantity' => $testCase['quantity']
-    ];
-    
-    $result = $ruleFlow->evaluate($config, $inputs);
-    assert($result['total'] == $testCase['expected']);
-}
-```
 ---
 
-**Next:** [Part 3: Advanced Features →](part3-advanced-features)
-
+**Next:** [Part 3: Advanced Features →](part3-advanced-features.md)
