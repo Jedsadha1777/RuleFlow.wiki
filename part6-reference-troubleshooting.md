@@ -329,8 +329,7 @@ graph LR
     C --> D[Database Service]
     C --> E[Cache Service]
     C --> F[Notification Service]
-    
-    style C fill:#e1f5fe
+
 ```
 
 **Event-Driven Architecture:**
