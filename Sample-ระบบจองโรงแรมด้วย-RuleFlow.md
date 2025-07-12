@@ -989,7 +989,6 @@ foreach ($cancellations as $cancellation) {
 
 ### **การขยายผลต่อไป**
 
-- **AI-Powered Pricing** - รวม RuleFlow กับ Machine Learning
 - **Personalized Offers** - ข้อเสนอเฉพาะบุคคล
 - **Group Booking** - กฎพิเศษสำหรับการจองกลุ่ม
 - **Channel Management** - ราคาต่างกันตาม booking channel
