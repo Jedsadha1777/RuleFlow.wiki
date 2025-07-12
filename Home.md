@@ -1,54 +1,152 @@
-<html><head></head><body><h1>RuleFlow Guide</h1>
-<h2>Part 1: Introduction &amp; Overview</h2>
-<h3>1.1 What is RuleFlow?</h3>
-<p>RuleFlow is a Business Logic Engine for PHP that allows developers to write business rules using JSON configuration instead of complex hard-coded logic.</p>
-<p><strong>Core Principles:</strong></p>
-<ul>
-<li>Convert business logic into JSON configuration</li>
-<li>Process with secure Expression Engine (no eval() usage)</li>
-<li>Generate optimized PHP functions for production</li>
-</ul>
-<h3>1.2 Core Features Overview</h3>
+# RuleFlow Guide
+## Part 1: Introduction & Overview
 
-Feature | Description | Use Case
--- | -- | --
-Expression Formulas | Mathematical calculations | Price calculations, scoring
-Switch/Case Logic | Conditional branching | Category classification, approval workflows
-Nested Logic (AND/OR) | Complex conditional logic | Loan approval, risk assessment
-Multi-dimensional Scoring | Matrix-based evaluation | Performance reviews, credit scoring
-Accumulative Scoring | Progressive rule evaluation | Point systems, rating calculations
-Custom Functions | Domain-specific extensions | Business-specific calculations
-Template System | Pre-built configurations | Rapid development, best practices
-Code Generation | Convert rules to PHP functions | Performance optimization
+### 1.1 What is RuleFlow?
 
+RuleFlow เป็น Business Logic Engine สำหรับ PHP ที่ช่วยให้นักพัฒนาสามารถเขียน business rules ด้วย JSON configuration แทนการเขียน code ซับซ้อน
 
-<h4><strong>When NOT to Use:</strong></h4>
-<ul>
-<li>Simple calculations (single formula)</li>
-<li>Logic that never changes</li>
-<li>Performance-critical tight loops</li>
-<li>Real-time systems requiring microsecond response</li>
-</ul>
-<h3>1.5 Installation &amp; Setup</h3>
-<h4><strong>Requirements:</strong></h4>
-<ul>
-<li>PHP 7.4 or higher</li>
-<li>JSON extension (built-in)</li>
-<li>No external dependencies</li>
-</ul>
-<h4><strong>Basic Setup:</strong></h4>
-<pre><code class="language-php">&lt;?php
+**หลักการทำงาน:**
+- แปลง business logic เป็น JSON configuration
+- ประมวลผลด้วย Expression Engine ที่ปลอดภัย (ไม่ใช้ eval())
+- สร้าง PHP functions ที่เหมาะสมสำหรับ production
+
+### 1.2 Core Features Overview
+
+| Feature | Description | Use Case |
+|---------|-------------|----------|
+| **Expression Formulas** | Mathematical calculations | Price calculations, scoring |
+| **Switch/Case Logic** | Conditional branching | Category classification, approval workflows |
+| **Nested Logic (AND/OR)** | Complex conditional logic | Loan approval, risk assessment |
+| **Multi-dimensional Scoring** | Matrix-based evaluation | Performance reviews, credit scoring |
+| **Accumulative Scoring** | Progressive rule evaluation | Point systems, rating calculations |
+| **Custom Functions** | Domain-specific extensions | Business-specific calculations |
+| **Template System** | Pre-built configurations | Rapid development, best practices |
+| **Code Generation** | Convert rules to PHP functions | Performance optimization |
+
+### 1.3 Business Problems it Solves
+
+#### **Traditional Approach Problems:**
+```php
+// Hard-coded business logic
+if ($customer->type === 'premium' && $order->amount > 1000) {
+    if ($customer->loyaltyPoints > 500 || $customer->yearsMember > 2) {
+        $discount = 0.15;
+    } else {
+        $discount = 0.10;
+    }
+} else {
+    $discount = 0.05;
+}
+```
+
+**Issues:**
+- Business logic scattered in code
+- Hard to modify without programmer
+- Difficult to test business rules
+- No audit trail for rule changes
+
+#### **RuleFlow Approach:**
+```json
+{
+  "formulas": [
+    {
+      "id": "customer_discount",
+      "switch": "trigger",
+      "when": [
+        {
+          "if": {
+            "and": [
+              {"op": "==", "var": "customer_type", "value": "premium"},
+              {"op": ">", "var": "order_amount", "value": 1000},
+              {
+                "or": [
+                  {"op": ">", "var": "loyalty_points", "value": 500},
+                  {"op": ">", "var": "years_member", "value": 2}
+                ]
+              }
+            ]
+          },
+          "result": 0.15
+        },
+        {
+          "if": {
+            "and": [
+              {"op": "==", "var": "customer_type", "value": "premium"},
+              {"op": ">", "var": "order_amount", "value": 1000}
+            ]
+          },
+          "result": 0.10
+        }
+      ],
+      "default": 0.05
+    }
+  ]
+}
+```
+
+**Benefits:**
+- ✅ Business rules separated from code
+- ✅ Non-programmers can modify rules
+- ✅ Easy testing and validation
+- ✅ Complete audit trail
+- ✅ Version control for business logic
+
+### 1.4 When to Use RuleFlow
+
+```mermaid
+graph TD
+    A[Business Logic Needed] --> B{Is it complex?}
+    B -->|Simple| C[Regular PHP Code]
+    B -->|Complex| D{Changes frequently?}
+    D -->|No| C
+    D -->|Yes| E{Multiple conditions?}
+    E -->|No| C
+    E -->|Yes| F[🎯 Use RuleFlow]
+    
+    G[Non-programmers need control?] --> F
+    H[Need audit trail?] --> F
+    I[Multiple environments?] --> F
+```
+
+#### **Ideal Use Cases:**
+
+| Scenario | Traditional Code | RuleFlow |
+|----------|------------------|----------|
+| **Pricing Rules** | Hard-coded if-else | Dynamic configuration |
+| **Approval Workflows** | Complex nested conditions | Clear JSON rules |
+| **Scoring Systems** | Manual calculations | Automated scoring rules |
+| **Feature Flags** | Code deployments | Configuration changes |
+| **A/B Testing** | Code branches | Rule variations |
+
+#### **When NOT to Use:**
+- Simple calculations (single formula)
+- Logic that never changes
+- Performance-critical tight loops
+- Real-time systems requiring microsecond response
+
+### 1.5 Installation & Setup
+
+#### **Requirements:**
+- PHP 7.4 or higher
+- JSON extension (built-in)
+- No external dependencies
+
+#### **Basic Setup:**
+```php
+<?php
 require_once 'src/RuleFlow.php';
 
 // Initialize RuleFlow
 $ruleFlow = new RuleFlow();
 
 // Verify installation
-$systemInfo = $ruleFlow-&gt;getSystemInfo();
+$systemInfo = $ruleFlow->getSystemInfo();
 echo "RuleFlow version: " . $systemInfo['version'];
-</code></pre>
-<h4><strong>Directory Structure:</strong></h4>
-<pre><code>your-project/
+```
+
+#### **Directory Structure:**
+```
+your-project/
 ├── src/
 │   ├── RuleFlow.php              # Main class
 │   ├── FormulaProcessor.php      # Core engine
@@ -57,58 +155,71 @@ echo "RuleFlow version: " . $systemInfo['version'];
 │       └── YourCustomFunctions.php
 ├── examples/                     # Sample configurations
 └── tests/                       # Test suites
-</code></pre>
-<h3>1.6 Your First Rule Configuration</h3>
-<h4><strong>Example: Simple Discount Calculator</strong></h4>
-<p><strong>Step 1: Create Configuration</strong></p>
-<pre><code class="language-php">$discountConfig = [
-    'formulas' =&gt; [
+```
+
+### 1.6 Your First Rule Configuration
+
+#### **Example: Simple Discount Calculator**
+
+**Step 1: Create Configuration**
+```php
+$discountConfig = [
+    'formulas' => [
         [
-            'id' =&gt; 'order_total',
-            'formula' =&gt; 'price * quantity',
-            'inputs' =&gt; ['price', 'quantity']
+            'id' => 'order_total',
+            'formula' => 'price * quantity',
+            'inputs' => ['price', 'quantity']
         ],
         [
-            'id' =&gt; 'discount_rate',
-            'switch' =&gt; 'customer_tier',
-            'when' =&gt; [
-                ['if' =&gt; ['op' =&gt; '==', 'value' =&gt; 'gold'], 'result' =&gt; 0.1],
-                ['if' =&gt; ['op' =&gt; '==', 'value' =&gt; 'silver'], 'result' =&gt; 0.05]
+            'id' => 'discount_rate',
+            'switch' => 'customer_tier',
+            'when' => [
+                ['if' => ['op' => '==', 'value' => 'gold'], 'result' => 0.1],
+                ['if' => ['op' => '==', 'value' => 'silver'], 'result' => 0.05]
             ],
-            'default' =&gt; 0
+            'default' => 0
         ],
         [
-            'id' =&gt; 'final_price',
-            'formula' =&gt; 'order_total * (1 - discount_rate)',
-            'inputs' =&gt; ['order_total', 'discount_rate']
+            'id' => 'final_price',
+            'formula' => 'order_total * (1 - discount_rate)',
+            'inputs' => ['order_total', 'discount_rate']
         ]
     ]
 ];
-</code></pre>
-<p><strong>Step 2: Prepare Input Data</strong></p>
-<pre><code class="language-php">$orderData = [
-    'price' =&gt; 100,
-    'quantity' =&gt; 2,
-    'customer_tier' =&gt; 'gold'
+```
+
+**Step 2: Prepare Input Data**
+```php
+$orderData = [
+    'price' => 100,
+    'quantity' => 2,
+    'customer_tier' => 'gold'
 ];
-</code></pre>
-<p><strong>Step 3: Execute Rules</strong></p>
-<pre><code class="language-php">$result = $ruleFlow-&gt;evaluate($discountConfig, $orderData);
+```
+
+**Step 3: Execute Rules**
+```php
+$result = $ruleFlow->evaluate($discountConfig, $orderData);
 
 echo "Order Total: $" . $result['order_total'];     // $200
 echo "Discount Rate: " . ($result['discount_rate'] * 100) . "%"; // 10%
 echo "Final Price: $" . $result['final_price'];     // $180
-</code></pre>
-<h4><strong>Understanding the Flow:</strong></h4>
-<pre><code class="language-mermaid">graph LR
-    A[price: 100&lt;br/&gt;quantity: 2&lt;br/&gt;tier: gold] --&gt; B[order_total&lt;br/&gt;100 × 2 = 200]
-    A --&gt; C[discount_rate&lt;br/&gt;gold → 0.1]
-    B --&gt; D[final_price&lt;br/&gt;200 × 0.9 = 180]
-    C --&gt; D
-</code></pre>
-<h4><strong>Validation and Testing:</strong></h4>
-<pre><code class="language-php">// Validate configuration
-$validation = $ruleFlow-&gt;validateConfig($discountConfig);
+```
+
+#### **Understanding the Flow:**
+
+```mermaid
+graph LR
+    A[price: 100<br/>quantity: 2<br/>tier: gold] --> B[order_total<br/>100 × 2 = 200]
+    A --> C[discount_rate<br/>gold → 0.1]
+    B --> D[final_price<br/>200 × 0.9 = 180]
+    C --> D
+```
+
+#### **Validation and Testing:**
+```php
+// Validate configuration
+$validation = $ruleFlow->validateConfig($discountConfig);
 if (!$validation['valid']) {
     foreach ($validation['errors'] as $error) {
         echo "Error: $error\n";
@@ -117,22 +228,25 @@ if (!$validation['valid']) {
 
 // Test with different inputs
 $testCases = [
-    ['price' =&gt; 50, 'quantity' =&gt; 1, 'customer_tier' =&gt; 'silver'],
-    ['price' =&gt; 200, 'quantity' =&gt; 3, 'customer_tier' =&gt; 'bronze'],
-    ['price' =&gt; 75, 'quantity' =&gt; 4, 'customer_tier' =&gt; 'gold']
+    ['price' => 50, 'quantity' => 1, 'customer_tier' => 'silver'],
+    ['price' => 200, 'quantity' => 3, 'customer_tier' => 'bronze'],
+    ['price' => 75, 'quantity' => 4, 'customer_tier' => 'gold']
 ];
 
 foreach ($testCases as $testCase) {
-    $result = $ruleFlow-&gt;evaluate($discountConfig, $testCase);
+    $result = $ruleFlow->evaluate($discountConfig, $testCase);
     echo "Input: " . json_encode($testCase) . "\n";
     echo "Result: Final price = $" . $result['final_price'] . "\n\n";
 }
-</code></pre>
-<h4><strong>Key Concepts Learned:</strong></h4>
-<ul>
-<li><strong>Configuration Structure</strong>: How to define formulas</li>
-<li><strong>Input Dependencies</strong>: How formulas reference each other</li>
-<li><strong>Switch Logic</strong>: Conditional value assignment</li>
-<li><strong>Validation</strong>: Ensuring configuration correctness</li>
-<li><strong>Testing</strong>: Verifying results with sample data</li>
-</ul>
+```
+
+#### **Key Concepts Learned:**
+- **Configuration Structure**: How to define formulas
+- **Input Dependencies**: How formulas reference each other
+- **Switch Logic**: Conditional value assignment
+- **Validation**: Ensuring configuration correctness
+- **Testing**: Verifying results with sample data
+
+---
+
+**Next:** [Part 2: Basic Rule Types →](part2-basic-rule-types.md)
