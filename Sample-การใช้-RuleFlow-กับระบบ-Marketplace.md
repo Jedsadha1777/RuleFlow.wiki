@@ -31,8 +31,7 @@ graph TD
     G --> I[แสดงราคาสุดท้าย]
     H --> I
     
-    style B fill:#ffeb3b
-    style F fill:#ff9800
+
 ```
 
 ```php
