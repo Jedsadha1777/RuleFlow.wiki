@@ -21,11 +21,7 @@ graph TD
     L --> M[💳 ชำระเงิน]
     M --> N[✅ ยืนยันการจอง]
     
-    style E fill:#e1f5fe
-    style H fill:#e8f5e8
-    style I fill:#fff3e0
-    style J fill:#fce4ec
-    style K fill:#f3e5f5
+
 ```
 
 ## จุดที่ใช้ RuleFlow ในระบบจองโรงแรม
@@ -61,7 +57,7 @@ graph TD
     H --> J
     I --> J
     
-    style F fill:#ffeb3b
+
 ```
 
 ```php
@@ -237,7 +233,7 @@ graph TD
     I --> K
     J --> K
     
-    style G fill:#ffeb3b
+
 ```
 
 ```php
@@ -436,8 +432,7 @@ graph TD
     H --> J
     I --> J
     
-    style B fill:#ffeb3b
-    style F fill:#ff9800
+
 ```
 
 ```php
@@ -634,8 +629,7 @@ graph TD
     J --> L
     K --> L
     
-    style B fill:#ffeb3b
-    style H fill:#ff9800
+
 ```
 
 ```php
@@ -821,7 +815,7 @@ graph TD
     H --> J
     I --> J
     
-    style F fill:#ffeb3b
+
 ```
 
 ```php
