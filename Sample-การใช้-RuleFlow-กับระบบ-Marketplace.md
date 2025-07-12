@@ -155,7 +155,7 @@ foreach ($orders as $order) {
     echo "ประหยัด: " . number_format($result['savings']) . " บาท\n";
     
     if ($order['is_new_product']) {
-        echo "⚠️ สินค้าใหม่ - ไม่มีส่วนลด\n";
+        echo "สินค้าใหม่ - ไม่มีส่วนลด\n";
     }
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
@@ -185,8 +185,6 @@ graph TD
     J -->|ซื้อ≥1000 หรือ VIP| K[ส่งฟรี 0 บาท]
     J -->|ไม่เข้าเงื่อนไข| L[จ่ายค่าส่งตามคำนวณ]
     
-    style F fill:#ffeb3b
-    style J fill:#4caf50
 ```
 
 ```php
@@ -337,9 +335,9 @@ foreach ($orders as $order) {
     echo "ยอดสั่งซื้อ: " . number_format($order['order_total']) . " บาท\n";
     echo "ลูกค้า: {$order['customer_tier']}\n";
     
-    if ($order['is_fragile']) echo "📦 สินค้าเปราะ\n";
-    if ($order['is_hazardous']) echo "⚠️ สินค้าอันตราย\n";
-    if ($order['promo_code']) echo "🎫 รหัส: {$order['promo_code']}\n";
+    if ($order['is_fragile']) echo "สินค้าเปราะ\n";
+    if ($order['is_hazardous']) echo "สินค้าอันตราย\n";
+    if ($order['promo_code']) echo "รหัส: {$order['promo_code']}\n";
     
     echo "ค่าส่งพื้นฐาน: " . $result['base_shipping'] . " บาท\n";
     echo "ตัวคูณระยะทาง: x" . $result['distance_multiplier'] . "\n";
@@ -347,9 +345,9 @@ foreach ($orders as $order) {
     echo "ค่าส่งก่อนโปรโมชั่น: " . $result['shipping_before_promo'] . " บาท\n";
     
     if ($result['final_shipping_cost'] == 0) {
-        echo "🚚 ✅ ส่งฟรี!\n";
+        echo "ส่งฟรี!\n";
     } else {
-        echo "💰 ค่าส่งสุดท้าย: " . $result['final_shipping_cost'] . " บาท\n";
+        echo "ค่าส่งสุดท้าย: " . $result['final_shipping_cost'] . " บาท\n";
     }
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
@@ -638,8 +636,8 @@ echo "\n" . str_repeat("=", 100) . "\n\n";
 
 // แสดงรายละเอียดสินค้าอันดับ 1
 $topProduct = $results[0];
-echo "🏆 สินค้าอันดับ 1: {$topProduct['product_name']}\n";
-echo "📊 คะแนนรวม: {$topProduct['total_score']}/100 (เกรด {$topProduct['ranking_tier']})\n\n";
+echo "สินค้าอันดับ 1: {$topProduct['product_name']}\n";
+echo "คะแนนรวม: {$topProduct['total_score']}/100 (เกรด {$topProduct['ranking_tier']})\n\n";
 
 echo "รายละเอียดคะแนน:\n";
 echo "• ยอดขาย (30%): {$topProduct['sales_score']}/100 ({$topProduct['monthly_sales']} ชิ้น/เดือน)\n";
