@@ -506,5 +506,7 @@ foreach ($edgeCases as $testCase) {
     assert($result['total'] == $testCase['expected']);
 }
 ```
+---
 
+**Next:** [Part 3: Advanced Features →](part3-advanced features)
 
