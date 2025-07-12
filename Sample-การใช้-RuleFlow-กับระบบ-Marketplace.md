@@ -391,8 +391,6 @@ graph TD
     N --> P
     O --> P
     
-    style H fill:#ffeb3b
-    style I fill:#ff9800
 ```
 
 ```php
