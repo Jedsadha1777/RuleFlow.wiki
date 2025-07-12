@@ -471,9 +471,6 @@ graph LR
     E --> G
     H[Input: insurance] --> G
     
-    style D fill:#e1f5fe
-    style E fill:#e1f5fe
-    style G fill:#c8e6c9
 ```
 
 **Execution Order:** RuleFlow automatically determines the correct execution sequence based on dependencies.
