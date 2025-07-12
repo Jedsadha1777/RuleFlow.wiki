@@ -1,9 +1,9 @@
-# RuleFlow Guide
+# RuleFlow Complete Guide
 ## Part 3: Advanced Features
 
 ### 3.1 Nested Logic (AND/OR)
 
-Nested logic allows creating complex conditions by combining AND and OR operators to an unlimited extent.
+Nested logic allows you to create complex conditions by combining AND and OR operators with unlimited nesting depth.
 
 #### **Basic Syntax:**
 ```json
@@ -17,9 +17,143 @@ Nested logic allows creating complex conditions by combining AND and OR operator
           {"op": "==", "var": "has_guarantor", "value": true}
         ]
       }
+    ]
+  },
+  "result": "approved"
+}
+```
+
+#### **Logic Operators:**
+
+| Operator | Description | Example |
+|----------|-------------|---------|
+| `and` | All conditions must be true | `{"and": [condition1, condition2]}` |
+| `or` | Any condition can be true | `{"or": [condition1, condition2]}` |
+
+#### **Bank Loan Approval Example:**
+```json
+{
+  "formulas": [
+    {
+      "id": "debt_to_income_ratio",
+      "formula": "monthly_debt / monthly_income",
+      "inputs": ["monthly_debt", "monthly_income"],
+      "as": "$dti_ratio"
+    },
+    {
+      "id": "loan_decision",
+      "switch": "application_type",
+      "when": [
+        {
+          "if": {
+            "and": [
+              {"op": ">=", "var": "age", "value": 21},
+              {"op": "<=", "var": "age", "value": 65},
+              {
+                "or": [
+                  {
+                    "and": [
+                      {"op": ">=", "var": "monthly_income", "value": 50000},
+                      {"op": "<=", "var": "$dti_ratio", "value": 0.4}
+                    ]
+                  },
+                  {
+                    "and": [
+                      {"op": ">=", "var": "credit_score", "value": 650},
+                      {"op": "==", "var": "has_collateral", "value": true},
+                      {"op": "<=", "var": "$dti_ratio", "value": 0.5}
+                    ]
+                  }
+                ]
+              },
+              {"op": "!=", "var": "status", "value": "blacklist"}
+            ]
+          },
+          "result": "approved"
+        }
+      ],
+      "default": "rejected"
+    }
   ]
 }
 ```
+
+#### **Insurance Risk Assessment:**
+
+This example demonstrates complex OR logic with multiple risk factors:
+
+```json
+{
+  "formulas": [
+    {
+      "id": "risk_category",
+      "switch": "policy_type",
+      "when": [
+        {
+          "if": {
+            "or": [
+              {
+                "and": [
+                  {"op": ">", "var": "age", "value": 65},
+                  {"op": "==", "var": "smoker", "value": true}
+                ]
+              },
+              {
+                "and": [
+                  {"op": "<", "var": "age", "value": 25},
+                  {"op": "==", "var": "extreme_sports", "value": true}
+                ]
+              },
+              {"op": ">", "var": "previous_claims", "value": 3}
+            ]
+          },
+          "result": "high_risk"
+        },
+        {
+          "if": {
+            "and": [
+              {"op": "between", "var": "age", "value": [25, 65]},
+              {"op": "==", "var": "smoker", "value": false},
+              {"op": "<=", "var": "previous_claims", "value": 1}
+            ]
+          },
+          "result": "low_risk"
+        }
+      ],
+      "default": "medium_risk"
+    }
+  ]
+}
+```
+
+**Business Logic Explanation:**
+- **High Risk**: Any of these conditions trigger high risk classification
+- **Low Risk**: All conditions must be met for low risk
+- **Medium Risk**: Default case for everything else
+
+**Risk Assessment Logic Flow:**
+```mermaid
+graph TD
+    A[Insurance Application] --> B{High Risk Conditions?}
+    B -->|Age > 65 AND Smoker| C[HIGH RISK]
+    B -->|Age < 25 AND Extreme Sports| C
+    B -->|Previous Claims > 3| C
+    B -->|No| D{Low Risk Conditions?}
+    D -->|Age 25-65 AND Non-smoker AND Claims ≤ 1| E[LOW RISK]
+    D -->|No| F[MEDIUM RISK]
+    
+    C --> G[Premium: +50%]
+    E --> H[Premium: -10%]
+    F --> I[Premium: Standard]
+```
+
+**Risk Categories Explained:**
+
+| Risk Level | Conditions | Premium Impact | Reasoning |
+|------------|------------|----------------|-----------|
+| **High Risk** | • Age > 65 + Smoker<br/>• Age < 25 + Extreme Sports<br/>• Claims > 3 | +50% premium | Statistical high claim probability |
+| **Low Risk** | • Age 25-65<br/>• Non-smoker<br/>• Claims ≤ 1 | -10% premium | Optimal demographic profile |
+| **Medium Risk** | All other cases | Standard premium | Average risk profile |
 
 #### **Performance Considerations:**
 
@@ -48,12 +182,12 @@ $fastConfig = [
             'switch' => 'trigger',
             'when' => [
                 {
-                    'if' => {
+                    'if' => [
                         'and' => [
-                            {'op' => '>=', 'var' => 'age', 'value' => 25},
-                            {'op' => '>=', 'var' => 'income', 'value' => 50000}
+                            ['op' => '>=', 'var' => 'age', 'value' => 25],
+                            ['op' => '>=', 'var' => 'income', 'value' => 50000]
                         ]
-                    },
+                    ],
                     'result' => 'approved'
                 }
             ]
@@ -64,7 +198,7 @@ $fastConfig = [
 
 ### 3.2 Multi-dimensional Scoring
 
-Multi-dimensional scoring is used for assessments that require considering multiple factors simultaneously, such as a matrix or decision tree.
+Multi-dimensional scoring is used for evaluations that consider multiple factors simultaneously, like matrix tables or decision trees.
 
 #### **Basic Syntax:**
 ```json
@@ -359,7 +493,7 @@ class DateTimeFunctions implements RuleFlowFunctionProvider
 
 ### 3.4 $ Notation & Variable Management
 
-$ Notation allows values to be stored and used during calculations.
+$ notation allows you to store and use values between calculations.
 
 #### **Variable Storage:**
 ```json
