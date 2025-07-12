@@ -511,4 +511,4 @@ class BasicRuleTest extends PHPUnit\Framework\TestCase
 
 ---
 
-**Next:** [Part 3: Advanced Features →](part3-advanced-features.md)
+**Next:** [Part 3: Advanced Features →](part3-advanced-features)
