@@ -245,7 +245,7 @@ $availabilityConfig = [
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบตรวจสอบห้องว่างโรงแรม (แก้ไขแล้ว) ===\n\n";
+echo "=== ระบบตรวจสอบห้องว่างโรงแรม ===\n\n";
 
 foreach ($bookings as $booking) {
     $result = $ruleFlow->evaluate($availabilityConfig, $booking);
@@ -437,7 +437,7 @@ $bookings = [
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบคำนวณราคาห้องโรงแรม (แก้ไขแล้ว) ===\n\n";
+echo "=== ระบบคำนวณราคาห้องโรงแรม ===\n\n";
 
 foreach ($bookings as $booking) {
     $result = $ruleFlow->evaluate($pricingConfig, $booking);
@@ -586,7 +586,7 @@ $bookings = [
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบคำนวณราคาห้องโรงแรม (แก้ไขแล้ว) ===\n\n";
+echo "=== ระบบคำนวณราคาห้องโรงแรม ===\n\n";
 
 foreach ($bookings as $booking) {
     $result = $ruleFlow->evaluate($pricingConfig, $booking);
@@ -807,7 +807,7 @@ $cancellationConfig = [
             'default' => 24
         ],
         
-        // ตรวจสอบว่าอยู่ในช่วงยกเลิกฟรีไหม - แก้ไข: ใช้ switch แทน ternary operator
+        // ตรวจสอบว่าอยู่ในช่วงยกเลิกฟรีไหม 
         [
             'id' => 'is_free_cancellation',
             'switch' => 'trigger', // ต้องมี switch variable
@@ -864,7 +864,7 @@ $cancellationConfig = [
             'inputs' => ['booking_amount', 'final_refund_percentage']
         ],
         
-        // ค่าธรรมเนียมยกเลิก - แก้ไข: ใช้ switch แทน ternary operator
+        // ค่าธรรมเนียมยกเลิก 
         [
             'id' => 'cancellation_fee',
             'switch' => 'is_free_cancellation',
