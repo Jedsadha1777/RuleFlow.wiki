@@ -84,11 +84,11 @@ if ($customer->type === 'premium' && $order->amount > 1000) {
 ```
 
 **Benefits:**
-- ✅ Business rules separated from application code
-- ✅ Non-programmers can modify rules
-- ✅ Easy testing and validation
-- ✅ Complete audit trail
-- ✅ Version control for business logic
+- Business rules separated from application code
+- Non-programmers can modify rules
+- Easy testing and validation
+- Complete audit trail
+- Version control for business logic
 
 ### 1.4 When to Use RuleFlow
 
