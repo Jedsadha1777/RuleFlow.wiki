@@ -1,13 +1,14 @@
-# Part 1: Introduction & Overview
+# RuleFlow Complete Guide
+## Part 1: Introduction & Overview
 
 ### 1.1 What is RuleFlow?
 
-RuleFlow เป็น Business Logic Engine สำหรับ PHP ที่ช่วยให้นักพัฒนาสามารถเขียน business rules ด้วย JSON configuration แทนการเขียน code ซับซ้อน
+RuleFlow is a Business Logic Engine for PHP that allows developers to write business rules using JSON configuration instead of complex hard-coded logic.
 
-**หลักการทำงาน:**
-- แปลง business logic เป็น JSON configuration
-- ประมวลผลด้วย Expression Engine ที่ปลอดภัย (ไม่ใช้ eval())
-- สร้าง PHP functions ที่เหมาะสมสำหรับ production
+**Core Principles:**
+- Convert business logic into JSON configuration
+- Process with secure Expression Engine (no eval() usage)
+- Generate optimized PHP functions for production
 
 ### 1.2 Core Features Overview
 
@@ -39,9 +40,9 @@ if ($customer->type === 'premium' && $order->amount > 1000) {
 ```
 
 **Issues:**
-- Business logic scattered in code
-- Hard to modify without programmer
-- Difficult to test business rules
+- Business logic scattered throughout code
+- Hard to modify without developer intervention
+- Difficult to test business rules independently
 - No audit trail for rule changes
 
 #### **RuleFlow Approach:**
@@ -50,23 +51,8 @@ if ($customer->type === 'premium' && $order->amount > 1000) {
   "formulas": [
     {
       "id": "customer_discount",
-      "switch": "trigger",
+      "switch": "trigger", 
       "when": [
-        {
-          "if": {
-            "and": [
-              {"op": "==", "var": "customer_type", "value": "premium"},
-              {"op": ">", "var": "order_amount", "value": 1000},
-              {
-                "or": [
-                  {"op": ">", "var": "loyalty_points", "value": 500},
-                  {"op": ">", "var": "years_member", "value": 2}
-                ]
-              }
-            ]
-          },
-          "result": 0.15
-        },
         {
           "if": {
             "and": [
@@ -74,7 +60,21 @@ if ($customer->type === 'premium' && $order->amount > 1000) {
               {"op": ">", "var": "order_amount", "value": 1000}
             ]
           },
-          "result": 0.10
+          "result": {
+            "switch": "loyalty_check",
+            "when": [
+              {
+                "if": {
+                  "or": [
+                    {"op": ">", "var": "loyalty_points", "value": 500},
+                    {"op": ">", "var": "years_member", "value": 2}
+                  ]
+                },
+                "result": 0.15
+              }
+            ],
+            "default": 0.10
+          }
         }
       ],
       "default": 0.05
@@ -84,7 +84,7 @@ if ($customer->type === 'premium' && $order->amount > 1000) {
 ```
 
 **Benefits:**
-- ✅ Business rules separated from code
+- ✅ Business rules separated from application code
 - ✅ Non-programmers can modify rules
 - ✅ Easy testing and validation
 - ✅ Complete audit trail
@@ -248,4 +248,4 @@ foreach ($testCases as $testCase) {
 
 ---
 
-**Next:** [Part 2: Basic Rule Types →](part2-basic-rule-types)
+**Next:** [Part 2: Basic Rule Types →](part2-basic-rule-types.md)
