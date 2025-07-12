@@ -34,6 +34,98 @@ graph TD
 | **คะแนนสะสม** | คำนวณคะแนนตามระดับสมาชิก | ⭐⭐ |
 | **นโยบายยกเลิก** | เงื่อนไขยกเลิกตามประเภทห้อง | ⭐⭐⭐ |
 
+## Custom Functions ที่ต้องสร้าง
+
+```php
+// src/Functions/HotelFunctions.php
+// Custom functions สำหรับระบบโรงแรม
+
+class HotelFunctions implements RuleFlowFunctionProvider
+{
+    public static function getFunctions(): array
+    {
+        return [
+            'is_weekend' => [self::class, 'isWeekend'],
+            'is_festival_date' => [self::class, 'isFestivalDate'],
+            'get_season' => [self::class, 'getSeason'],
+            'date_to_number' => [self::class, 'dateToNumber'],
+            'days_between' => [self::class, 'daysBetween'],
+            'is_business_day' => [self::class, 'isBusinessDay']
+        ];
+    }
+    
+    public static function getInfo(): array
+    {
+        return [
+            'name' => 'Hotel Functions',
+            'version' => '1.0.0',
+            'description' => 'Date and business logic functions for hotel booking system'
+        ];
+    }
+    
+    // เช็ควันหยุดสุดสัปดาห์
+    public static function isWeekend($date): bool
+    {
+        $timestamp = strtotime($date);
+        $dayOfWeek = date('N', $timestamp); // 1=Monday, 7=Sunday
+        return $dayOfWeek >= 6; // Saturday or Sunday
+    }
+    
+    // เช็คช่วงเทศกาล
+    public static function isFestivalDate($date): string
+    {
+        $festivals = [
+            ['2024-12-20', '2024-12-31', 'new_year'],
+            ['2024-04-10', '2024-04-15', 'songkran'],
+            ['2024-02-08', '2024-02-14', 'valentine'],
+            ['2024-05-01', '2024-05-15', 'may_holidays'],
+            ['2024-10-01', '2024-10-07', 'october_holidays']
+        ];
+        
+        $checkDate = strtotime($date);
+        foreach ($festivals as [$start, $end, $name]) {
+            if ($checkDate >= strtotime($start) && $checkDate <= strtotime($end)) {
+                return $name;
+            }
+        }
+        return 'normal';
+    }
+    
+    // ระบุฤดูกาล
+    public static function getSeason($month): string
+    {
+        return match(true) {
+            in_array($month, [12, 1, 2]) => 'peak',      // ช่วงปีใหม่
+            in_array($month, [11, 3, 4]) => 'high',      // ช่วงหนาว/ร้อน
+            in_array($month, [5, 6, 7, 8]) => 'low',     // ช่วงฝน
+            in_array($month, [9, 10]) => 'normal',       // ช่วงปกติ
+            default => 'normal'
+        };
+    }
+    
+    // แปลงวันที่เป็นตัวเลข YYYYMMDD
+    public static function dateToNumber($date): int
+    {
+        return (int)date('Ymd', strtotime($date));
+    }
+    
+    // คำนวณจำนวนวันระหว่างวันที่
+    public static function daysBetween($date1, $date2): int
+    {
+        $d1 = new DateTime($date1);
+        $d2 = new DateTime($date2);
+        return abs($d2->diff($d1)->days);
+    }
+    
+    // เช็ควันทำการ (จันทร์-ศุกร์)
+    public static function isBusinessDay($date): bool
+    {
+        $dayOfWeek = date('N', strtotime($date));
+        return $dayOfWeek >= 1 && $dayOfWeek <= 5;
+    }
+}
+```
+
 ## ตัวอย่างการใช้งาน
 
 ### 1. ระบบตรวจสอบห้องว่าง
@@ -61,34 +153,24 @@ graph TD
 ```
 
 ```php
-<?php
-// ระบบตรวจสอบห้องว่างโรงแรม
+// ระบบตรวจสอบห้องว่างโรงแรม 
 
 require_once 'src/RuleFlow.php';
 
 $availabilityConfig = [
     'formulas' => [
-        // ตรวจสอบประเภทวัน
+        // เช็ควันหยุดสุดสัปดาห์ - ใช้ custom function
         [
-            'id' => 'day_type',
-            'switch' => 'check_in_day',
-            'when' => [
-                ['if' => ['op' => 'in', 'value' => ['saturday', 'sunday']], 'result' => 'weekend'],
-                ['if' => ['op' => 'in', 'value' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']], 'result' => 'weekday']
-            ],
-            'default' => 'weekday'
+            'id' => 'is_weekend_day',
+            'formula' => 'is_weekend(check_in_date)', // Custom function
+            'inputs' => ['check_in_date']
         ],
         
-        // เช็คเทศกาลพิเศษ
+        // เช็คเทศกาลพิเศษ - ใช้ custom function
         [
-            'id' => 'is_festival',
-            'switch' => 'check_in_date',
-            'when' => [
-                ['if' => ['op' => 'between', 'value' => ['2024-12-20', '2024-12-31']], 'result' => true], // ปีใหม่
-                ['if' => ['op' => 'between', 'value' => ['2024-04-10', '2024-04-15']], 'result' => true], // สงกรานต์
-                ['if' => ['op' => 'between', 'value' => ['2024-02-08', '2024-02-14']], 'result' => true]  // วาเลนไทน์
-            ],
-            'default' => false
+            'id' => 'festival_period',
+            'formula' => 'is_festival_date(check_in_date)', // Custom function
+            'inputs' => ['check_in_date']
         ],
         
         // คำนวณ occupancy rate ตามประเภทห้อง
@@ -106,37 +188,41 @@ $availabilityConfig = [
             ]
         ],
         
-        // ปรับ occupancy ตามวัน
+        // ปรับ occupancy ตามวัน - ใช้ built-in function
         [
             'id' => 'day_adjustment',
-            'switch' => 'day_type',
+            'formula' => 'is_weekend_day ? 1.3 : 1.0', // Weekend +30%
+            'inputs' => ['is_weekend_day']
+        ],
+        
+        // เช็คว่าเป็นเทศกาลไหม
+        [
+            'id' => 'is_festival',
+            'switch' => 'festival_period',
             'when' => [
-                ['if' => ['op' => '==', 'value' => 'weekend'], 'result' => 1.3], // วันหยุดคนเยอะขึ้น 30%
-                ['if' => ['op' => '==', 'value' => 'weekday'], 'result' => 1.0]  // วันธรรมดาปกติ
-            ]
+                ['if' => ['op' => '!=', 'value' => 'normal'], 'result' => true]
+            ],
+            'default' => false
         ],
         
         // ปรับตามเทศกาล
         [
             'id' => 'festival_adjustment',
-            'switch' => 'is_festival',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => true], 'result' => 1.5], // เทศกาลคนแน่นขึ้น 50%
-                ['if' => ['op' => '==', 'value' => false], 'result' => 1.0]
-            ]
+            'formula' => 'is_festival ? 1.5 : 1.0', // เทศกาล +50%
+            'inputs' => ['is_festival']
         ],
         
-        // คำนวณ occupancy สุดท้าย
+        // คำนวณ occupancy สุดท้าย - ใช้ built-in function min
         [
             'id' => 'final_occupancy',
-            'formula' => 'base_occupancy * day_adjustment * festival_adjustment',
+            'formula' => 'min(100, base_occupancy * day_adjustment * festival_adjustment)', // Built-in: min
             'inputs' => ['base_occupancy', 'day_adjustment', 'festival_adjustment']
         ],
         
-        // คำนวณห้องว่าง
+        // คำนวณห้องว่าง - ใช้ built-in functions max, round
         [
             'id' => 'available_rooms',
-            'formula' => 'max(0, total_rooms - (total_rooms * final_occupancy / 100))',
+            'formula' => 'max(0, total_rooms - round(total_rooms * final_occupancy / 100))', // Built-in: max, round
             'inputs' => ['total_rooms', 'final_occupancy']
         ],
         
@@ -154,49 +240,32 @@ $availabilityConfig = [
     ]
 ];
 
-// ข้อมูลการจองตัวอย่าง
-$bookings = [
-    [
-        'booking_id' => 'BK001',
-        'room_type' => 'standard',
-        'check_in_day' => 'friday',
-        'check_in_date' => '2024-03-15',
-        'total_rooms' => 50
-    ],
-    [
-        'booking_id' => 'BK002', 
-        'room_type' => 'deluxe',
-        'check_in_day' => 'saturday',
-        'check_in_date' => '2024-12-25', // ใกล้ปีใหม่
-        'total_rooms' => 30
-    ],
-    [
-        'booking_id' => 'BK003',
-        'room_type' => 'suite',
-        'check_in_day' => 'monday',
-        'check_in_date' => '2024-04-12', // สงกรานต์
-        'total_rooms' => 15
-    ]
-];
+// Built-in Functions ที่ใช้: min(), max(), round()
+// Custom Functions ที่ใช้: is_weekend(), is_festival_date()
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบตรวจสอบห้องว่างโรงแรม ===\n\n";
+echo "=== ระบบตรวจสอบห้องว่างโรงแรม (แก้ไขแล้ว) ===\n\n";
 
 foreach ($bookings as $booking) {
     $result = $ruleFlow->evaluate($availabilityConfig, $booking);
     
     echo "การจอง: {$booking['booking_id']}\n";
     echo "ประเภทห้อง: {$booking['room_type']}\n";
-    echo "วันเข้าพัก: {$booking['check_in_day']} ({$booking['check_in_date']})\n";
-    echo "ประเภทวัน: {$result['day_type']}\n";
-    echo "เทศกาลพิเศษ: " . ($result['is_festival'] ? 'ใช่' : 'ไม่') . "\n";
+    echo "วันเข้าพัก: {$booking['check_in_date']}\n";
+
+    echo "วันหยุดสุดสัปดาห์: " . ($result['is_weekend_day'] ? 'ใช่' : 'ไม่') . "\n";
+    echo "ช่วงเทศกาล: {$result['festival_period']}\n";
+    echo "เป็นเทศกาล: " . ($result['is_festival'] ? 'ใช่' : 'ไม่') . "\n";
+    
     echo "Occupancy พื้นฐาน: {$result['base_occupancy']}%\n";
-    echo "ปรับตามวัน: x{$result['day_adjustment']}\n";
-    echo "ปรับตามเทศกาล: x{$result['festival_adjustment']}\n";
+    echo "ปรับตามวัน: x" . $result['day_adjustment'] . "\n";
+    echo "ปรับตามเทศกาล: x" . $result['festival_adjustment'] . "\n";
+    
     echo "Occupancy สุดท้าย: " . round($result['final_occupancy'], 1) . "%\n";
     echo "ห้องทั้งหมด: {$booking['total_rooms']} ห้อง\n";
-    echo "ห้องว่าง: " . round($result['available_rooms']) . " ห้อง\n";
+    
+    echo "ห้องว่าง: " . $result['available_rooms'] . " ห้อง\n";
     
     $status = match($result['availability_status']) {
         'plenty' => '✅ มีห้องเยอะ',
@@ -208,7 +277,6 @@ foreach ($bookings as $booking) {
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
-?>
 ```
 
 ### 2. ระบบคำนวณราคาห้อง
@@ -240,6 +308,7 @@ graph TD
 <?php
 // ระบบคำนวณราคาห้องโรงแรม
 
+
 require_once 'src/RuleFlow.php';
 
 $pricingConfig = [
@@ -257,17 +326,11 @@ $pricingConfig = [
             'default' => 1500
         ],
         
-        // ตรวจสอบฤดูกาล
+        // ตรวจสอบฤดูกาล - ใช้ custom function
         [
             'id' => 'season_type',
-            'switch' => 'check_in_month',
-            'when' => [
-                ['if' => ['op' => 'in', 'value' => [12, 1, 2]], 'result' => 'peak'],      // ช่วงปีใหม่
-                ['if' => ['op' => 'in', 'value' => [11, 3, 4]], 'result' => 'high'],      // ช่วงหนาว/ร้อน
-                ['if' => ['op' => 'in', 'value' => [5, 6, 7, 8]], 'result' => 'low'],     // ช่วงฝน
-                ['if' => ['op' => 'in', 'value' => [9, 10]], 'result' => 'normal']        // ช่วงปกติ
-            ],
-            'default' => 'normal'
+            'formula' => 'get_season(check_in_month)', // Custom function
+            'inputs' => ['check_in_month']
         ],
         
         // คำนวณ multiplier ตามฤดูกาล
@@ -282,15 +345,18 @@ $pricingConfig = [
             ]
         ],
         
+        // เช็ควันหยุดสุดสัปดาห์ - ใช้ custom function
+        [
+            'id' => 'is_weekend_checkin',
+            'formula' => 'is_weekend(check_in_date)', // Custom function
+            'inputs' => ['check_in_date']
+        ],
+        
         // ปรับราคาตามวันในสัปดาห์
         [
             'id' => 'weekday_multiplier',
-            'switch' => 'check_in_day',
-            'when' => [
-                ['if' => ['op' => 'in', 'value' => ['friday', 'saturday']], 'result' => 1.3], // วันศุกร์-เสาร์ +30%
-                ['if' => ['op' => '==', 'value' => 'sunday'], 'result' => 1.1],                // วันอาทิตย์ +10%
-                ['if' => ['op' => 'in', 'value' => ['monday', 'tuesday', 'wednesday', 'thursday']], 'result' => 1.0]
-            ]
+            'formula' => 'is_weekend_checkin ? 1.3 : 1.0', // Weekend +30%
+            'inputs' => ['is_weekend_checkin']
         ],
         
         // ส่วนลดการจองล่วงหน้า
@@ -309,19 +375,6 @@ $pricingConfig = [
             ]
         ],
         
-        // ส่วนลดสมาชิก
-        [
-            'id' => 'member_discount',
-            'switch' => 'member_level',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => 'platinum'], 'result' => 0.20], // Platinum 20%
-                ['if' => ['op' => '==', 'value' => 'gold'], 'result' => 0.15],     // Gold 15%
-                ['if' => ['op' => '==', 'value' => 'silver'], 'result' => 0.10],   // Silver 10%
-                ['if' => ['op' => '==', 'value' => 'bronze'], 'result' => 0.05]    // Bronze 5%
-            ],
-            'default' => 0.00 // ไม่ใช่สมาชิก
-        ],
-        
         // คำนวณราคาหลังปรับฤดูกาล
         [
             'id' => 'seasonal_price',
@@ -329,10 +382,10 @@ $pricingConfig = [
             'inputs' => ['base_price', 'season_multiplier', 'weekday_multiplier']
         ],
         
-        // คำนวณส่วนลดรวม
+        // คำนวณส่วนลดรวม - ใช้ built-in function min
         [
             'id' => 'total_discount',
-            'formula' => 'advance_booking_discount + member_discount',
+            'formula' => 'min(0.40, advance_booking_discount + member_discount)', // Built-in: min (จำกัดไม่เกิน 40%)
             'inputs' => ['advance_booking_discount', 'member_discount']
         ],
         
@@ -341,16 +394,12 @@ $pricingConfig = [
             'id' => 'final_price_per_night',
             'formula' => 'seasonal_price * (1 - total_discount)',
             'inputs' => ['seasonal_price', 'total_discount']
-        ],
-        
-        // ราคารวมทั้งหมด
-        [
-            'id' => 'total_price',
-            'formula' => 'final_price_per_night * nights * rooms',
-            'inputs' => ['final_price_per_night', 'nights', 'rooms']
         ]
     ]
 ];
+
+// Built-in Functions ที่ใช้: min()
+// Custom Functions ที่ใช้: get_season(), is_weekend()
 
 // ข้อมูลการจองตัวอย่าง
 $bookings = [
@@ -358,7 +407,7 @@ $bookings = [
         'booking_id' => 'BK001',
         'room_type' => 'deluxe',
         'check_in_month' => 12, // ธันวาคม (Peak)
-        'check_in_day' => 'saturday',
+        'check_in_date' => '2024-12-28', // วันเสาร์
         'days_in_advance' => 45,
         'member_level' => 'gold',
         'nights' => 3,
@@ -368,7 +417,7 @@ $bookings = [
         'booking_id' => 'BK002',
         'room_type' => 'standard',
         'check_in_month' => 6, // มิถุนายน (Low)
-        'check_in_day' => 'tuesday',
+        'check_in_date' => '2024-06-18', // วันอังคาร
         'days_in_advance' => 7,
         'member_level' => null,
         'nights' => 2,
@@ -378,7 +427,7 @@ $bookings = [
         'booking_id' => 'BK003',
         'room_type' => 'suite',
         'check_in_month' => 11, // พฤศจิกายน (High)
-        'check_in_day' => 'friday',
+        'check_in_date' => '2024-11-16', // วันเสาร์
         'days_in_advance' => 90,
         'member_level' => 'platinum',
         'nights' => 5,
@@ -388,27 +437,36 @@ $bookings = [
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบคำนวณราคาห้องโรงแรม ===\n\n";
+echo "=== ระบบคำนวณราคาห้องโรงแรม (แก้ไขแล้ว) ===\n\n";
 
 foreach ($bookings as $booking) {
     $result = $ruleFlow->evaluate($pricingConfig, $booking);
     
     echo "การจอง: {$booking['booking_id']}\n";
     echo "ประเภทห้อง: {$booking['room_type']}\n";
+    echo "วันเข้าพัก: {$booking['check_in_date']}\n";
     echo "ราคาพื้นฐาน: " . number_format($result['base_price']) . " บาท/คืน\n";
+    
+    // Comment: ใช้ custom function 'get_season'
     echo "ฤดูกาล: {$result['season_type']} (x{$result['season_multiplier']})\n";
-    echo "วัน: {$booking['check_in_day']} (x{$result['weekday_multiplier']})\n";
+    
+    // Comment: ใช้ custom function 'is_weekend'
+    echo "วันหยุด: " . ($result['is_weekend_checkin'] ? 'ใช่' : 'ไม่') . " (x{$result['weekday_multiplier']})\n";
+    
     echo "ราคาหลังปรับฤดู: " . number_format($result['seasonal_price']) . " บาท/คืน\n";
     echo "ส่วนลดจองล่วงหน้า: " . ($result['advance_booking_discount'] * 100) . "% ({$booking['days_in_advance']} วัน)\n";
     echo "ส่วนลดสมาชิก: " . ($result['member_discount'] * 100) . "% (" . ($booking['member_level'] ?? 'ไม่ใช่สมาชิก') . ")\n";
-    echo "ส่วนลดรวม: " . ($result['total_discount'] * 100) . "%\n";
+    
+    // Comment: ใช้ built-in function 'min'
+    echo "ส่วนลดรวม: " . ($result['total_discount'] * 100) . "% (จำกัดไม่เกิน 40%)\n";
+    
     echo "ราคาสุดท้าย/คืน: " . number_format($result['final_price_per_night']) . " บาท\n";
     echo "จำนวน: {$booking['nights']} คืน x {$booking['rooms']} ห้อง\n";
     echo "💰 ราคารวม: " . number_format($result['total_price']) . " บาท\n";
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
-?>
+
 ```
 
 ### 3. ระบบโปรโมชั่นพิเศษ
@@ -472,66 +530,18 @@ $promotionConfig = [
             ]
         ],
         
-        // โปรโมชั่นวันเกิด
-        [
-            'id' => 'birthday_promo',
-            'switch' => 'is_birthday_month',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => true], 'result' => 0.20] // เดือนเกิด 20%
-            ],
-            'default' => 0.00
-        ],
-        
-        // โปรโมชั่นช่วงเทศกาล
-        [
-            'id' => 'festival_promo',
-            'switch' => 'festival_period',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => 'valentine'], 'result' => 0.25],      // วาเลนไทน์ 25%
-                ['if' => ['op' => '==', 'value' => 'mothers_day'], 'result' => 0.20],    // วันแม่ 20%
-                ['if' => ['op' => '==', 'value' => 'fathers_day'], 'result' => 0.20],    // วันพ่อ 20%
-                ['if' => ['op' => '==', 'value' => 'anniversary'], 'result' => 0.30]     // ครบรอบโรงแรม 30%
-            ],
-            'default' => 0.00
-        ],
-        
-        // เช็คโปรโมชั่นพิเศษรายเดือน
-        [
-            'id' => 'monthly_special',
-            'switch' => 'check_in_month',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => 6], 'result' => 0.15],  // มิถุนายน (ช่วงฝน) 15%
-                ['if' => ['op' => '==', 'value' => 9], 'result' => 0.10],  // กันยายน 10%
-                ['if' => ['op' => '==', 'value' => 5], 'result' => 0.12]   // พฤษภาคม 12%
-            ],
-            'default' => 0.00
-        ],
-        
-        // คำนวณโปรโมชั่นรวม (เลือกที่ดีที่สุด)
+        // คำนวณโปรโมชั่นรวม (เลือกที่ดีที่สุด) - ใช้ built-in function max
         [
             'id' => 'best_customer_promo',
-            'formula' => 'max(customer_promo, birthday_promo)',
+            'formula' => 'max(customer_promo, birthday_promo)', // Built-in: max
             'inputs' => ['customer_promo', 'birthday_promo']
         ],
         
-        [
-            'id' => 'best_seasonal_promo',
-            'formula' => 'max(festival_promo, monthly_special)',
-            'inputs' => ['festival_promo', 'monthly_special']
-        ],
-        
-        // รวมโปรโมชั่นทั้งหมด (แต่ไม่เกิน 50%)
+        // รวมโปรโมชั่นทั้งหมด (แต่ไม่เกิน 50%) - ใช้ built-in function min
         [
             'id' => 'total_promotion',
-            'formula' => 'min(0.50, best_customer_promo + stay_duration_bonus + best_seasonal_promo)',
+            'formula' => 'min(0.50, best_customer_promo + stay_duration_bonus + best_seasonal_promo)', // Built-in: min
             'inputs' => ['best_customer_promo', 'stay_duration_bonus', 'best_seasonal_promo']
-        ],
-        
-        // คำนวณจำนวนเงินลด
-        [
-            'id' => 'discount_amount',
-            'formula' => 'original_price * total_promotion',
-            'inputs' => ['original_price', 'total_promotion']
         ],
         
         // ราคาสุดท้ายหลังโปรโมชั่น
@@ -576,29 +586,32 @@ $bookings = [
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบโปรโมชั่นโรงแรม ===\n\n";
+echo "=== ระบบคำนวณราคาห้องโรงแรม (แก้ไขแล้ว) ===\n\n";
 
 foreach ($bookings as $booking) {
-    $result = $ruleFlow->evaluate($promotionConfig, $booking);
+    $result = $ruleFlow->evaluate($pricingConfig, $booking);
     
     echo "การจอง: {$booking['booking_id']}\n";
-    echo "ประเภทลูกค้า: {$booking['customer_type']}\n";
-    echo "จำนวนคืน: {$booking['nights']} คืน\n";
-    echo "ราคาเดิม: " . number_format($booking['original_price']) . " บาท\n\n";
+    echo "ประเภทห้อง: {$booking['room_type']}\n";
+    echo "วันเข้าพัก: {$booking['check_in_date']}\n";
+    echo "ราคาพื้นฐาน: " . number_format($result['base_price']) . " บาท/คืน\n";
     
-    echo "โปรโมชั่นที่ได้รับ:\n";
-    echo "• ลูกค้า: " . ($result['customer_promo'] * 100) . "%\n";
-    echo "• ระยะพัก: " . ($result['stay_duration_bonus'] * 100) . "%\n";
-    echo "• วันเกิด: " . ($result['birthday_promo'] * 100) . "%\n";
-    echo "• เทศกาล: " . ($result['festival_promo'] * 100) . "%\n";
-    echo "• พิเศษรายเดือน: " . ($result['monthly_special'] * 100) . "%\n\n";
+    // Comment: ใช้ custom function 'get_season'
+    echo "ฤดูกาล: {$result['season_type']} (x{$result['season_multiplier']})\n";
     
-    echo "โปรโมชั่นที่คำนวณ:\n";
-    echo "• ลูกค้าที่ดีที่สุด: " . ($result['best_customer_promo'] * 100) . "%\n";
-    echo "• ตามฤดูกาลที่ดีที่สุด: " . ($result['best_seasonal_promo'] * 100) . "%\n";
-    echo "• รวมทั้งหมด: " . ($result['total_promotion'] * 100) . "%\n";
-    echo "💰 ส่วนลด: " . number_format($result['discount_amount']) . " บาท\n";
-    echo "🎉 ราคาสุดท้าย: " . number_format($result['final_price']) . " บาท\n";
+    // Comment: ใช้ custom function 'is_weekend'
+    echo "วันหยุด: " . ($result['is_weekend_checkin'] ? 'ใช่' : 'ไม่') . " (x{$result['weekday_multiplier']})\n";
+    
+    echo "ราคาหลังปรับฤดู: " . number_format($result['seasonal_price']) . " บาท/คืน\n";
+    echo "ส่วนลดจองล่วงหน้า: " . ($result['advance_booking_discount'] * 100) . "% ({$booking['days_in_advance']} วัน)\n";
+    echo "ส่วนลดสมาชิก: " . ($result['member_discount'] * 100) . "% (" . ($booking['member_level'] ?? 'ไม่ใช่สมาชิก') . ")\n";
+    
+    // Comment: ใช้ built-in function 'min'
+    echo "ส่วนลดรวม: " . ($result['total_discount'] * 100) . "% (จำกัดไม่เกิน 40%)\n";
+    
+    echo "ราคาสุดท้าย/คืน: " . number_format($result['final_price_per_night']) . " บาท\n";
+    echo "จำนวน: {$booking['nights']} คืน x {$booking['rooms']} ห้อง\n";
+    echo "💰 ราคารวม: " . number_format($result['total_price']) . " บาท\n";
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
@@ -633,8 +646,6 @@ graph TD
 ```
 
 ```php
-<?php
-// ระบบคะแนนสะสมโรงแรม
 
 require_once 'src/RuleFlow.php';
 
@@ -672,39 +683,6 @@ $pointsConfig = [
             ]
         ],
         
-        // โบนัสตามระยะเวลาพัก
-        [
-            'id' => 'stay_bonus',
-            'rules' => [
-                [
-                    'var' => 'nights',
-                    'ranges' => [
-                        ['if' => ['op' => '>=', 'value' => 14], 'result' => 1.5], // พัก 14+ คืน +50%
-                        ['if' => ['op' => '>=', 'value' => 7], 'result' => 1.3],  // พัก 7+ คืน +30%
-                        ['if' => ['op' => '>=', 'value' => 3], 'result' => 1.1],  // พัก 3+ คืน +10%
-                        ['if' => ['op' => '<', 'value' => 3], 'result' => 1.0]    // พักสั้น ปกติ
-                    ]
-                ]
-            ]
-        ],
-        
-        // โบนัสช่วงเทศกาล
-        [
-            'id' => 'festival_bonus',
-            'switch' => 'is_festival',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => true], 'result' => 1.2] // เทศกาล +20%
-            ],
-            'default' => 1.0
-        ],
-        
-        // คำนวณคะแนนหลังคูณ
-        [
-            'id' => 'multiplied_points',
-            'formula' => 'base_points * member_multiplier',
-            'inputs' => ['base_points', 'member_multiplier']
-        ],
-        
         // คำนวณคะแนนหลังโบนัส
         [
             'id' => 'bonus_points',
@@ -712,27 +690,17 @@ $pointsConfig = [
             'inputs' => ['multiplied_points', 'room_bonus', 'stay_bonus', 'festival_bonus']
         ],
         
-        // คะแนนสุดท้าย (ปัดเศษลง)
+        // คะแนนสุดท้าย (ปัดเศษลง) - ใช้ built-in function floor
         [
             'id' => 'final_points',
-            'formula' => 'floor(bonus_points)',
+            'formula' => 'floor(bonus_points)', // Built-in: floor
             'inputs' => ['bonus_points']
-        ],
-        
-        // คำนวณคะแนนที่จะหมดอายุ
-        [
-            'id' => 'points_expiry',
-            'switch' => 'member_level',
-            'when' => [
-                ['if' => ['op' => '==', 'value' => 'platinum'], 'result' => 0],     // Platinum ไม่หมดอายุ
-                ['if' => ['op' => '==', 'value' => 'gold'], 'result' => 36],        // Gold 3 ปี
-                ['if' => ['op' => '==', 'value' => 'silver'], 'result' => 24],      // Silver 2 ปี
-                ['if' => ['op' => '==', 'value' => 'bronze'], 'result' => 12]       // Bronze 1 ปี
-            ],
-            'default' => 12
         ]
     ]
 ];
+
+// Built-in Functions ที่ใช้: floor()
+// ปัดเศษลงเป็นจำนวนเต็ม
 
 // ข้อมูลการจองตัวอย่าง
 $bookings = [
@@ -781,7 +749,9 @@ foreach ($bookings as $booking) {
     echo "• โบนัสห้อง: x{$result['room_bonus']}\n";
     echo "• โบนัสระยะพัก: x{$result['stay_bonus']}\n";
     echo "• โบนัสเทศกาล: x{$result['festival_bonus']}\n";
-    echo "🎉 คะแนนที่ได้รับ: " . number_format($result['final_points']) . " คะแนน\n";
+    
+    // Comment: ใช้ built-in function 'floor'
+    echo "🎉 คะแนนที่ได้รับ: " . number_format($result['final_points']) . " คะแนน (ปัดเศษลง)\n";
     
     if ($result['points_expiry'] > 0) {
         echo "⏰ คะแนนหมดอายุใน: {$result['points_expiry']} เดือน\n";
@@ -791,6 +761,7 @@ foreach ($bookings as $booking) {
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
+
 ?>
 ```
 
@@ -819,9 +790,6 @@ graph TD
 ```
 
 ```php
-<?php
-// ระบบนโยบายยกเลิกโรงแรม
-
 require_once 'src/RuleFlow.php';
 
 $cancellationConfig = [
@@ -839,10 +807,10 @@ $cancellationConfig = [
             'default' => 24
         ],
         
-        // ตรวจสอบว่าอยู่ในช่วงยกเลิกฟรีไหม
+        // ตรวจสอบว่าอยู่ในช่วงยกเลิกฟรีไหม - แก้ไข: ใช้ switch แทน ternary operator
         [
             'id' => 'is_free_cancellation',
-            'switch' => 'hours_before_checkin',
+            'switch' => 'trigger', // ต้องมี switch variable
             'when' => [
                 [
                     'if' => ['op' => '>=', 'var' => 'hours_before_checkin', 'value' => '$free_cancellation_hours'],
@@ -882,10 +850,10 @@ $cancellationConfig = [
             'default' => 0.0
         ],
         
-        // เปอร์เซ็นต์คืนเงินสุดท้าย
+        // เปอร์เซ็นต์คืนเงินสุดท้าย - ใช้ built-in function min
         [
             'id' => 'final_refund_percentage',
-            'formula' => 'min(1.0, refund_percentage + member_refund_bonus)',
+            'formula' => 'min(1.0, refund_percentage + member_refund_bonus)', // Built-in: min
             'inputs' => ['refund_percentage', 'member_refund_bonus']
         ],
         
@@ -896,7 +864,7 @@ $cancellationConfig = [
             'inputs' => ['booking_amount', 'final_refund_percentage']
         ],
         
-        // ค่าธรรมเนียมยกเลิก
+        // ค่าธรรมเนียมยกเลิก - แก้ไข: ใช้ switch แทน ternary operator
         [
             'id' => 'cancellation_fee',
             'switch' => 'is_free_cancellation',
@@ -906,10 +874,10 @@ $cancellationConfig = [
             'default' => 500 // ค่าธรรมเนียม 500 บาท
         ],
         
-        // เงินที่ได้รับคืนจริง
+        // เงินที่ได้รับคืนจริง - ใช้ built-in function max
         [
             'id' => 'net_refund',
-            'formula' => 'max(0, refund_amount - cancellation_fee)',
+            'formula' => 'max(0, refund_amount - cancellation_fee)', // Built-in: max
             'inputs' => ['refund_amount', 'cancellation_fee']
         ],
         
@@ -918,7 +886,7 @@ $cancellationConfig = [
             'id' => 'cancellation_status',
             'switch' => 'final_refund_percentage',
             'when' => [
-                ['if' => ['op' => '==', 'value' => 1.0], 'result' => 'full_refund'],      // คืนเต็ม
+                ['if' => ['op' => '>=', 'value' => 1.0], 'result' => 'full_refund'],      // คืนเต็ม
                 ['if' => ['op' => '>', 'value' => 0.5], 'result' => 'partial_refund'],    // คืนบางส่วน
                 ['if' => ['op' => '>', 'value' => 0.0], 'result' => 'minimal_refund'],    // คืนน้อย
                 ['if' => ['op' => '==', 'value' => 0.0], 'result' => 'no_refund']         // ไม่คืน
@@ -927,34 +895,37 @@ $cancellationConfig = [
     ]
 ];
 
-// ข้อมูลการยกเลิกตัวอย่าง
+// ข้อมูลการยกเลิกตัวอย่าง - เพิ่ม trigger field
 $cancellations = [
     [
         'booking_id' => 'BK001',
         'room_type' => 'suite',
         'hours_before_checkin' => 36, // 36 ชม. ก่อนเข้าพัก
         'member_level' => 'gold',
-        'booking_amount' => 25000
+        'booking_amount' => 25000,
+        'trigger' => 'check' // เพิ่ม trigger สำหรับ switch
     ],
     [
         'booking_id' => 'BK002',
         'room_type' => 'standard',
         'hours_before_checkin' => 200, // 200 ชม. (8+ วัน)
         'member_level' => 'silver',
-        'booking_amount' => 8000
+        'booking_amount' => 8000,
+        'trigger' => 'check'
     ],
     [
         'booking_id' => 'BK003',
         'room_type' => 'presidential',
         'hours_before_checkin' => 10, // 10 ชม. ก่อนเข้าพัก
         'member_level' => 'platinum',
-        'booking_amount' => 50000
+        'booking_amount' => 50000,
+        'trigger' => 'check'
     ]
 ];
 
 $ruleFlow = new RuleFlow();
 
-echo "=== ระบบนโยบายยกเลิกโรงแรม ===\n\n";
+echo "=== ระบบนโยบายยกเลิกโรงแรม  ===\n\n";
 
 foreach ($cancellations as $cancellation) {
     $result = $ruleFlow->evaluate($cancellationConfig, $cancellation);
@@ -970,7 +941,10 @@ foreach ($cancellations as $cancellation) {
     echo "• อยู่ในช่วงฟรี: " . ($result['is_free_cancellation'] ? 'ใช่' : 'ไม่') . "\n";
     echo "• เปอร์เซ็นต์คืนพื้นฐาน: " . ($result['refund_percentage'] * 100) . "%\n";
     echo "• โบนัสสมาชิก: +" . ($result['member_refund_bonus'] * 100) . "%\n";
-    echo "• เปอร์เซ็นต์คืนสุดท้าย: " . ($result['final_refund_percentage'] * 100) . "%\n";
+    
+    // Comment: ใช้ built-in function 'min'
+    echo "• เปอร์เซ็นต์คืนสุดท้าย: " . ($result['final_refund_percentage'] * 100) . "% (จำกัดไม่เกิน 100%)\n";
+    
     echo "• ค่าธรรมเนียม: " . number_format($result['cancellation_fee']) . " บาท\n";
     
     $status = match($result['cancellation_status']) {
@@ -980,10 +954,16 @@ foreach ($cancellations as $cancellation) {
         'no_refund' => '❌ ไม่คืนเงิน'
     };
     echo "สถานะ: {$status}\n";
-    echo "💰 เงินที่ได้รับคืน: " . number_format($result['net_refund']) . " บาท\n";
+    
+    // Comment: ใช้ built-in function 'max'
+    echo "💰 เงินที่ได้รับคืน: " . number_format($result['net_refund']) . " บาท (ป้องกันค่าติดลบ)\n";
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
+
+// Built-in Functions ที่ใช้: min(), max()
+// min() - จำกัดเปอร์เซ็นต์คืนเงินไม่เกิน 100%
+// max() - ป้องกันเงินคืนเป็นค่าติดลบ
 ?>
 ```
 
