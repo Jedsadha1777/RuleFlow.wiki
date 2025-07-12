@@ -1,5 +1,4 @@
-# RuleFlow Guide
-## Part 2: Basic Rule Types
+# Part 2: Basic Rule Types
 
 ### 2.1 Expression Formulas
 

@@ -1,5 +1,4 @@
-# RuleFlow Guide
-## Part 1: Introduction & Overview
+# Part 1: Introduction & Overview
 
 ### 1.1 What is RuleFlow?
 
