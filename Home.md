@@ -249,4 +249,4 @@ foreach ($testCases as $testCase) {
 
 ---
 
-**Next:** [Part 2: Basic Rule Types →](part2-basic-rule-types.md)
+**Next:** [Part 2: Basic Rule Types →](part2-basic-rule-types)
