@@ -508,5 +508,5 @@ foreach ($edgeCases as $testCase) {
 ```
 ---
 
-**Next:** [Part 3: Advanced Features →](part3-advanced features)
+**Next:** [Part 3: Advanced Features →](part3-advanced-features)
 
