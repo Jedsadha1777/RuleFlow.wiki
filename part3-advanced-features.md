@@ -359,7 +359,7 @@ class DateTimeFunctions implements RuleFlowFunctionProvider
 
 ### 3.4 $ Notation & Variable Management
 
-$ notation ช่วยให้สามารถเก็บและใช้ค่าระหว่างการคำนวณได้
+$ Notation allows values to be stored and used during calculations.
 
 #### **Variable Storage:**
 ```json
