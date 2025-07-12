@@ -427,10 +427,7 @@ graph LR
     C -->|No| E[Final Result]
     D --> F[Advanced Rules]
     F --> E
-    
-    style B fill:#e1f5fe
-    style F fill:#e1f5fe
-    style E fill:#c8e6c9
+ 
 ```
 
 #### **Data Flow Best Practices**
@@ -665,9 +662,7 @@ graph TD
     F --> G[Production Deployment]
     G --> H[Health Checks]
     H --> I[Monitoring Setup]
-    
-    style G fill:#c8e6c9
-    style H fill:#e1f5fe
+
 ```
 
 **Production Deployment:**
