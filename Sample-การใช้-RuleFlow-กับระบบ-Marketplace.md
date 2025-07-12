@@ -1,6 +1,21 @@
-# การใช้ RuleFlow กับระบบ Marketplace
+# การใช้ RuleFlow กับระบบ Marketplace 
 
-## Flow ของ Marketplace## จุดที่ต้องเอา RuleFlow ไปใช้
+## Flow ของ Marketplace
+
+```mermaid
+graph TD
+    A[🛒 ลูกค้าสั่งซื้อ] --> B[📋 เช็คข้อมูลสินค้า]
+    B --> C[💰 คำนวณราคา<br/>RuleFlow #1]
+    C --> D[🚚 คำนวณค่าส่ง<br/>RuleFlow #2]
+    D --> E[⭐ คำนวณคะแนน<br/>RuleFlow #3]
+    E --> F[📊 อัพเดทอันดับ<br/>RuleFlow #4]
+    F --> G[✅ บันทึกคำสั่งซื้อ]
+    G --> H[📧 ส่งการแจ้งเตือน]
+    
+
+```
+
+## จุดที่ต้องเอา RuleFlow ไปใช้
 
 | จุดการใช้งาน | เหตุผลที่ใช้ RuleFlow | ความซับซ้อน |
 |-------------|----------------------|-------------|
@@ -17,9 +32,9 @@
 ```mermaid
 graph TD
     A[ลูกค้าสั่งซื้อ] --> B{ประเภทลูกค้า?}
-    B -->|VIP| C[ลด 10-20%]
-    B -->|Premium| D[ลด 5-12%]
-    B -->|Regular| E[ลด 0-5%]
+    B -->|VIP| C[ลด 15%]
+    B -->|Premium| D[ลด 8%]
+    B -->|Regular| E[ไม่ลด]
     
     C --> F{สินค้าใหม่?}
     D --> F
@@ -35,11 +50,12 @@ graph TD
 ```
 
 ```php
+<?php
 // ตัวอย่างการใช้ RuleFlow สำหรับคำนวณราคาพิเศษใน Marketplace
 
 require_once 'src/RuleFlow.php';
 
-// 1. กำหนดกฎการให้ส่วนลด
+// 1. กำหนดกฎการให้ส่วนลด (แก้ไข syntax)
 $pricingConfig = [
     'formulas' => [
         // คำนวณราคาเดิม
@@ -49,56 +65,56 @@ $pricingConfig = [
             'inputs' => ['product_price', 'quantity']
         ],
         
-        // ตรวจสอบประเภทลูกค้าและให้ส่วนลด
+        // ตรวจสอบประเภทลูกค้าและให้ส่วนลด 
         [
-            'id' => 'customer_discount',
-            'scoring' => [
-                'ifs' => [
-                    'vars' => ['customer_tier', 'order_count'],
-                    'tree' => [
-                        [
-                            'if' => ['op' => '==', 'value' => 'vip'],
-                            'ranges' => [
-                                ['if' => ['op' => '>=', 'value' => 10], 'score' => 0.20], // VIP ซื้อ 10+ ครั้ง ลด 20%
-                                ['if' => ['op' => '>=', 'value' => 5], 'score' => 0.15],  // VIP ซื้อ 5+ ครั้ง ลด 15%
-                                ['if' => ['op' => '>=', 'value' => 1], 'score' => 0.10]   // VIP ใหม่ ลด 10%
-                            ]
-                        ],
-                        [
-                            'if' => ['op' => '==', 'value' => 'premium'],
-                            'ranges' => [
-                                ['if' => ['op' => '>=', 'value' => 15], 'score' => 0.12], // Premium ซื้อ 15+ ครั้ง ลด 12%
-                                ['if' => ['op' => '>=', 'value' => 5], 'score' => 0.08],  // Premium ซื้อ 5+ ครั้ง ลด 8%
-                                ['if' => ['op' => '>=', 'value' => 1], 'score' => 0.05]   // Premium ใหม่ ลด 5%
-                            ]
-                        ],
-                        [
-                            'if' => ['op' => '==', 'value' => 'regular'],
-                            'ranges' => [
-                                ['if' => ['op' => '>=', 'value' => 20], 'score' => 0.05], // ลูกค้าปกติ ซื้อ 20+ ครั้ง ลด 5%
-                                ['if' => ['op' => '>=', 'value' => 1], 'score' => 0.00]   // ลูกค้าปกติ ไม่ลด
-                            ]
-                        ]
+            'id' => 'base_discount',
+            'switch' => 'customer_tier',
+            'when' => [
+                ['if' => ['op' => '==', 'value' => 'vip'], 'result' => 0.15],      // VIP ลด 15%
+                ['if' => ['op' => '==', 'value' => 'premium'], 'result' => 0.08], // Premium ลด 8%
+                ['if' => ['op' => '==', 'value' => 'regular'], 'result' => 0.00]  // Regular ไม่ลด
+            ],
+            'default' => 0.00
+        ],
+        
+        // ปรับส่วนลดตามจำนวนครั้งที่ซื้อ 
+        [
+            'id' => 'loyalty_bonus',
+            'rules' => [
+                [
+                    'var' => 'order_count',
+                    'ranges' => [
+                        ['if' => ['op' => '>=', 'value' => 20], 'result' => 0.05], // ซื้อ 20+ ครั้ง +5%
+                        ['if' => ['op' => '>=', 'value' => 10], 'result' => 0.03], // ซื้อ 10+ ครั้ง +3%
+                        ['if' => ['op' => '>=', 'value' => 5], 'result' => 0.02],  // ซื้อ 5+ ครั้ง +2%
+                        ['if' => ['op' => '>=', 'value' => 1], 'result' => 0.00]   // อื่นๆ ไม่ได้โบนัส
                     ]
                 ]
             ]
         ],
         
+        // รวมส่วนลดทั้งหมด
+        [
+            'id' => 'total_discount',
+            'formula' => 'base_discount + loyalty_bonus',
+            'inputs' => ['base_discount', 'loyalty_bonus']
+        ],
+        
         // เช็คสินค้าใหม่ (ไม่ลด)
         [
-            'id' => 'new_product_check',
+            'id' => 'final_discount',
             'switch' => 'is_new_product',
             'when' => [
-                ['if' => ['op' => '==', 'value' => true], 'result' => 0]
+                ['if' => ['op' => '==', 'value' => true], 'result' => 0] // สินค้าใหม่ไม่ลด
             ],
-            'default' => '$customer_discount' // ใช้ส่วนลดปกติ
+            'default' => '$total_discount' // ใช้ส่วนลดปกติ
         ],
         
         // คำนวณยอดหลังหักส่วนลด
         [
             'id' => 'discounted_price',
-            'formula' => 'original_price * (1 - new_product_check)',
-            'inputs' => ['original_price', 'new_product_check']
+            'formula' => 'original_price * (1 - final_discount)',
+            'inputs' => ['original_price', 'final_discount']
         ],
         
         // คำนวณจำนวนเงินที่ประหยัด
@@ -131,7 +147,7 @@ $orders = [
     [
         'customer_name' => 'นายใหม่ (Regular)',
         'customer_tier' => 'regular',
-        'order_count' => 2,
+        'order_count' => 25,
         'product_price' => 800,
         'quantity' => 1,
         'is_new_product' => true // สินค้าใหม่ไม่ลด
@@ -150,20 +166,22 @@ foreach ($orders as $order) {
     echo "ประเภท: {$order['customer_tier']} (ซื้อแล้ว {$order['order_count']} ครั้ง)\n";
     echo "สินค้า: {$order['product_price']} บาท x {$order['quantity']} ชิ้น\n";
     echo "ราคาเดิม: " . number_format($result['original_price']) . " บาท\n";
-    echo "ส่วนลด: " . ($result['new_product_check'] * 100) . "%\n";
+    echo "ส่วนลดพื้นฐาน: " . ($result['base_discount'] * 100) . "%\n";
+    echo "โบนัสลูกค้าเก่า: " . ($result['loyalty_bonus'] * 100) . "%\n";
+    echo "ส่วนลดรวม: " . ($result['final_discount'] * 100) . "%\n";
     echo "ราคาหลังลด: " . number_format($result['discounted_price']) . " บาท\n";
     echo "ประหยัด: " . number_format($result['savings']) . " บาท\n";
     
     if ($order['is_new_product']) {
-        echo "สินค้าใหม่ - ไม่มีส่วนลด\n";
+        echo "⚠️ สินค้าใหม่ - ไม่มีส่วนลด\n";
     }
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
-
+?>
 ```
 
-### 2. ระบบค่าส่ง
+### 2. ระบบค่าส่งอัจฉริยะ
 
 ```mermaid
 graph TD
@@ -185,9 +203,11 @@ graph TD
     J -->|ซื้อ≥1000 หรือ VIP| K[ส่งฟรี 0 บาท]
     J -->|ไม่เข้าเงื่อนไข| L[จ่ายค่าส่งตามคำนวณ]
     
+
 ```
 
 ```php
+<?php
 // ระบบคำนวณค่าส่งที่ซับซ้อนสำหรับ Marketplace
 
 require_once 'src/RuleFlow.php';
@@ -222,58 +242,64 @@ $shippingConfig = [
             'default' => 1.3
         ],
         
-        // ตรวจสอบสินค้าพิเศษ (เปราะ, อันตราย)
+        // ตรวจสอบสินค้าพิเศษ (แก้ไข: ใช้ rules แทน scoring)
         [
             'id' => 'special_handling',
-            'scoring' => [
-                'ifs' => [
-                    'vars' => ['is_fragile', 'is_hazardous'],
-                    'tree' => [
-                        [
-                            'if' => ['op' => '==', 'value' => true], // is_fragile
-                            'ranges' => [
-                                ['if' => ['op' => '==', 'value' => true], 'score' => 100], // + อันตราย
-                                ['if' => ['op' => '==', 'value' => false], 'score' => 50]   // เปราะเท่านั้น
-                            ]
-                        ],
-                        [
-                            'if' => ['op' => '==', 'value' => false], // ไม่เปราะ
-                            'ranges' => [
-                                ['if' => ['op' => '==', 'value' => true], 'score' => 80],  // อันตรายเท่านั้น
-                                ['if' => ['op' => '==', 'value' => false], 'score' => 0]    // ปกติ
-                            ]
-                        ]
+            'rules' => [
+                [
+                    'var' => 'is_fragile',
+                    'ranges' => [
+                        ['if' => ['op' => '==', 'value' => true], 'result' => 50], // เปราะ +50
+                        ['if' => ['op' => '==', 'value' => false], 'result' => 0]  // ไม่เปราะ
                     ]
                 ]
             ]
         ],
         
+        // ค่าจัดการสินค้าอันตราย
+        [
+            'id' => 'hazardous_fee',
+            'switch' => 'is_hazardous',
+            'when' => [
+                ['if' => ['op' => '==', 'value' => true], 'result' => 80] // อันตราย +80
+            ],
+            'default' => 0
+        ],
+        
         // คำนวณค่าส่งก่อนโปรโมชั่น
         [
             'id' => 'shipping_before_promo',
-            'formula' => '(base_shipping * distance_multiplier) + special_handling',
-            'inputs' => ['base_shipping', 'distance_multiplier', 'special_handling']
+            'formula' => '(base_shipping * distance_multiplier) + special_handling + hazardous_fee',
+            'inputs' => ['base_shipping', 'distance_multiplier', 'special_handling', 'hazardous_fee']
         ],
         
-        // เช็คโปรโมชั่นส่งฟรี
+        // เช็คเงื่อนไขส่งฟรี (แก้ไข: ใช้ switch แทน if/then/else)
         [
-            'id' => 'free_shipping_check',
-            'if' => [
-                'or' => [
-                    ['op' => '>=', 'var' => 'order_total', 'value' => 1000], // ซื้อ >= 1000 บาท
-                    ['op' => '==', 'var' => 'customer_tier', 'value' => 'vip'], // ลูกค้า VIP
-                    ['op' => '==', 'var' => 'promo_code', 'value' => 'FREESHIP'] // รหัสส่งฟรี
+            'id' => 'free_shipping_eligible',
+            'switch' => 'trigger',
+            'when' => [
+                [
+                    'if' => [
+                        'or' => [
+                            ['op' => '>=', 'var' => 'order_total', 'value' => 1000], // ซื้อ >= 1000 บาท
+                            ['op' => '==', 'var' => 'customer_tier', 'value' => 'vip'], // ลูกค้า VIP
+                            ['op' => '==', 'var' => 'promo_code', 'value' => 'FREESHIP'] // รหัสส่งฟรี
+                        ]
+                    ],
+                    'result' => true
                 ]
             ],
-            'then' => 0,
-            'else' => '$shipping_before_promo'
+            'default' => false
         ],
         
         // คำนวณค่าส่งสุดท้าย
         [
             'id' => 'final_shipping_cost',
-            'formula' => 'free_shipping_check',
-            'inputs' => ['free_shipping_check']
+            'switch' => 'free_shipping_eligible',
+            'when' => [
+                ['if' => ['op' => '==', 'value' => true], 'result' => 0]
+            ],
+            'default' => '$shipping_before_promo'
         ]
     ]
 ];
@@ -288,7 +314,8 @@ $orders = [
         'is_hazardous' => false,
         'order_total' => 800,
         'customer_tier' => 'regular',
-        'promo_code' => null
+        'promo_code' => null,
+        'trigger' => 'calculate' 
     ],
     [
         'order_id' => 'ORD002',
@@ -298,7 +325,8 @@ $orders = [
         'is_hazardous' => false,
         'order_total' => 1200,
         'customer_tier' => 'premium',
-        'promo_code' => null
+        'promo_code' => null,
+        'trigger' => 'calculate'
     ],
     [
         'order_id' => 'ORD003',
@@ -308,7 +336,8 @@ $orders = [
         'is_hazardous' => true,
         'order_total' => 600,
         'customer_tier' => 'vip',
-        'promo_code' => null
+        'promo_code' => null,
+        'trigger' => 'calculate'
     ],
     [
         'order_id' => 'ORD004',
@@ -318,7 +347,8 @@ $orders = [
         'is_hazardous' => false,
         'order_total' => 400,
         'customer_tier' => 'regular',
-        'promo_code' => 'FREESHIP'
+        'promo_code' => 'FREESHIP',
+        'trigger' => 'calculate'
     ]
 ];
 
@@ -341,8 +371,10 @@ foreach ($orders as $order) {
     
     echo "ค่าส่งพื้นฐาน: " . $result['base_shipping'] . " บาท\n";
     echo "ตัวคูณระยะทาง: x" . $result['distance_multiplier'] . "\n";
-    echo "ค่าจัดการพิเศษ: +" . $result['special_handling'] . " บาท\n";
+    echo "ค่าจัดการเปราะ: +" . $result['special_handling'] . " บาท\n";
+    echo "ค่าจัดการอันตราย: +" . $result['hazardous_fee'] . " บาท\n";
     echo "ค่าส่งก่อนโปรโมชั่น: " . $result['shipping_before_promo'] . " บาท\n";
+    echo "ส่งฟรี?: " . ($result['free_shipping_eligible'] ? 'ใช่' : 'ไม่') . "\n";
     
     if ($result['final_shipping_cost'] == 0) {
         echo "ส่งฟรี!\n";
@@ -352,9 +384,8 @@ foreach ($orders as $order) {
     
     echo "\n" . str_repeat("-", 50) . "\n\n";
 }
-
+?>
 ```
-
 
 ### 3. ระบบจัดอันดับสินค้า
 
@@ -388,212 +419,211 @@ graph TD
     N --> P
     O --> P
     
+
 ```
 
 ```php
-// ระบบจัดอันดับสินค้าแบบซับซ้อนสำหรับ Marketplace
+<?php
+// ระบบจัดอันดับสินค้าแบบซับซ้อนสำหรับ Marketplace (แก้ไขแล้ว)
 
 require_once 'src/RuleFlow.php';
 
 $rankingConfig = [
-   'formulas' => [
-       // คะแนนจากยอดขาย (30%)
-       [
-           'id' => 'sales_score',
-           'scoring' => [
-               'ifs' => [
-                   'vars' => ['monthly_sales'],
-                   'tree' => [
-                       [
-                           'if' => ['op' => '>=', 'value' => 1000],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 5000], 'score' => 100], // ขายดีมาก
-                               ['if' => ['op' => '>=', 'value' => 3000], 'score' => 85],  // ขายดี
-                               ['if' => ['op' => '>=', 'value' => 1000], 'score' => 70]   // ขายปานกลาง
-                           ]
-                       ],
-                       [
-                           'if' => ['op' => '<', 'value' => 1000],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 500], 'score' => 50],  // ขายน้อย
-                               ['if' => ['op' => '>=', 'value' => 100], 'score' => 30],  // ขายน้อยมาก
-                               ['if' => ['op' => '<', 'value' => 100], 'score' => 10]    // ขายไม่ดี
-                           ]
-                       ]
-                   ]
-               ]
-           ]
-       ],
-       
-       // คะแนนจากรีวิว (25%)
-       [
-           'id' => 'review_score',
-           'scoring' => [
-               'ifs' => [
-                   'vars' => ['avg_rating', 'review_count'],
-                   'tree' => [
-                       [
-                           'if' => ['op' => '>=', 'value' => 4.5],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 100], 'score' => 100], // เรทติ้งสูง รีวิวเยอะ
-                               ['if' => ['op' => '>=', 'value' => 50], 'score' => 90],   // เรทติ้งสูง รีวิวปานกลาง
-                               ['if' => ['op' => '>=', 'value' => 10], 'score' => 80]    // เรทติ้งสูง รีวิวน้อย
-                           ]
-                       ],
-                       [
-                           'if' => ['op' => 'between', 'value' => [4.0, 4.4]],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 100], 'score' => 75],  // เรทติ้งดี รีวิวเยอะ
-                               ['if' => ['op' => '>=', 'value' => 20], 'score' => 65],   // เรทติ้งดี รีวิวปานกลาง
-                               ['if' => ['op' => '<', 'value' => 20], 'score' => 50]     // เรทติ้งดี รีวิวน้อย
-                           ]
-                       ],
-                       [
-                           'if' => ['op' => '<', 'value' => 4.0],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 50], 'score' => 40],   // เรทติ้งต่ำ รีวิวเยอะ
-                               ['if' => ['op' => '<', 'value' => 50], 'score' => 20]     // เรทติ้งต่ำ รีวิวน้อย
-                           ]
-                       ]
-                   ]
-               ]
-           ]
-       ],
-       
-       // คะแนนจากความน่าเชื่อถือของร้าน (20%)
-       [
-           'id' => 'seller_score',
-           'scoring' => [
-               'ifs' => [
-                   'vars' => ['seller_rating', 'years_active'],
-                   'tree' => [
-                       [
-                           'if' => ['op' => '>=', 'value' => 4.8],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 5], 'score' => 100],   // ร้านดีมาก เก่าแก่
-                               ['if' => ['op' => '>=', 'value' => 2], 'score' => 90],    // ร้านดีมาก ปานกลาง
-                               ['if' => ['op' => '<', 'value' => 2], 'score' => 80]      // ร้านดีมาก ใหม่
-                           ]
-                       ],
-                       [
-                           'if' => ['op' => 'between', 'value' => [4.0, 4.7]],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 3], 'score' => 70],    // ร้านดี เก่าแก่
-                               ['if' => ['op' => '<', 'value' => 3], 'score' => 60]      // ร้านดี ใหม่
-                           ]
-                       ],
-                       [
-                           'if' => ['op' => '<', 'value' => 4.0],
-                           'ranges' => [
-                               ['if' => ['op' => '>=', 'value' => 1], 'score' => 40],    // ร้านปานกลาง
-                               ['if' => ['op' => '<', 'value' => 1], 'score' => 20]      // ร้านใหม่ ไม่มีประวัติ
-                           ]
-                       ]
-                   ]
-               ]
-           ]
-       ],
-       
-       // คะแนนจากสต็อกและความพร้อม (15%)
-       [
-           'id' => 'availability_score',
-           'switch' => 'stock_status',
-           'when' => [
-               ['if' => ['op' => '==', 'value' => 'in_stock'], 'result' => 100],      // มีสินค้า
-               ['if' => ['op' => '==', 'value' => 'low_stock'], 'result' => 70],      // สินค้าน้อย
-               ['if' => ['op' => '==', 'value' => 'pre_order'], 'result' => 50],      // พรีออเดอร์
-               ['if' => ['op' => '==', 'value' => 'out_of_stock'], 'result' => 0]     // หมดสต็อก
-           ]
-       ],
-       
-       // คะแนนจากความใหม่ของสินค้า (10%)
-       [
-           'id' => 'freshness_score',
-           'switch' => 'days_since_launch',
-           'when' => [
-               ['if' => ['op' => '<=', 'value' => 7], 'result' => 100],    // สินค้าใหม่มาก (1 สัปดาห์)
-               ['if' => ['op' => '<=', 'value' => 30], 'result' => 80],    // สินค้าใหม่ (1 เดือน)
-               ['if' => ['op' => '<=', 'value' => 90], 'result' => 60],    // สินค้าค่อนข้างใหม่ (3 เดือน)
-               ['if' => ['op' => '<=', 'value' => 365], 'result' => 40],   // สินค้าเก่า (1 ปี)
-               ['if' => ['op' => '>', 'value' => 365], 'result' => 20]     // สินค้าเก่ามาก
-           ]
-       ],
-       
-       // คำนวณคะแนนรวมแบบถ่วงน้ำหนัก
-       [
-           'id' => 'total_score',
-           'formula' => '(sales_score * 0.3) + (review_score * 0.25) + (seller_score * 0.2) + (availability_score * 0.15) + (freshness_score * 0.1)',
-           'inputs' => ['sales_score', 'review_score', 'seller_score', 'availability_score', 'freshness_score']
-       ],
-       
-       // จัดอันดับตามคะแนน
-       [
-           'id' => 'ranking_tier',
-           'switch' => 'total_score',
-           'when' => [
-               ['if' => ['op' => '>=', 'value' => 90], 'result' => 'S+'],  // สินค้าดีเด่น
-               ['if' => ['op' => '>=', 'value' => 80], 'result' => 'S'],   // สินค้าดีมาก
-               ['if' => ['op' => '>=', 'value' => 70], 'result' => 'A'],   // สินค้าดี
-               ['if' => ['op' => '>=', 'value' => 60], 'result' => 'B'],   // สินค้าปานกลาง
-               ['if' => ['op' => '>=', 'value' => 50], 'result' => 'C'],   // สินค้าพอใช้
-               ['if' => ['op' => '<', 'value' => 50], 'result' => 'D']     // สินค้าต้องปรับปรุง
-           ]
-       ]
-   ]
+    'formulas' => [
+        // คะแนนจากยอดขาย (30%) - แก้ไข: ใช้ rules แทน scoring
+        [
+            'id' => 'sales_score',
+            'rules' => [
+                [
+                    'var' => 'monthly_sales',
+                    'ranges' => [
+                        ['if' => ['op' => '>=', 'value' => 5000], 'result' => 100], // ขายดีมาก
+                        ['if' => ['op' => '>=', 'value' => 3000], 'result' => 85],  // ขายดี
+                        ['if' => ['op' => '>=', 'value' => 1000], 'result' => 70],  // ขายปานกลาง
+                        ['if' => ['op' => '>=', 'value' => 500], 'result' => 50],   // ขายน้อย
+                        ['if' => ['op' => '>=', 'value' => 100], 'result' => 30],   // ขายน้อยมาก
+                        ['if' => ['op' => '<', 'value' => 100], 'result' => 10]     // ขายไม่ดี
+                    ]
+                ]
+            ]
+        ],
+        
+        // คะแนนจากรีวิว (25%) - แก้ไข: แยกเป็น 2 ส่วน
+        [
+            'id' => 'rating_score',
+            'rules' => [
+                [
+                    'var' => 'avg_rating',
+                    'ranges' => [
+                        ['if' => ['op' => '>=', 'value' => 4.5], 'result' => 100], // เรทติ้งสูง
+                        ['if' => ['op' => '>=', 'value' => 4.0], 'result' => 75],  // เรทติ้งดี
+                        ['if' => ['op' => '>=', 'value' => 3.5], 'result' => 50],  // เรทติ้งปานกลาง
+                        ['if' => ['op' => '<', 'value' => 3.5], 'result' => 25]    // เรทติ้งต่ำ
+                    ]
+                ]
+            ]
+        ],
+        
+        [
+            'id' => 'review_count_score',
+            'rules' => [
+                [
+                    'var' => 'review_count',
+                    'ranges' => [
+                        ['if' => ['op' => '>=', 'value' => 100], 'result' => 100], // รีวิวเยอะ
+                        ['if' => ['op' => '>=', 'value' => 50], 'result' => 75],   // รีวิวปานกลาง
+                        ['if' => ['op' => '>=', 'value' => 20], 'result' => 50],   // รีวิวน้อย
+                        ['if' => ['op' => '<', 'value' => 20], 'result' => 25]     // รีวิวน้อยมาก
+                    ]
+                ]
+            ]
+        ],
+        
+        // รวมคะแนนรีวิว
+        [
+            'id' => 'review_score',
+            'formula' => '(rating_score + review_count_score) / 2',
+            'inputs' => ['rating_score', 'review_count_score']
+        ],
+        
+        // คะแนนจากความน่าเชื่อถือของร้าน (20%)
+        [
+            'id' => 'seller_rating_score',
+            'rules' => [
+                [
+                    'var' => 'seller_rating',
+                    'ranges' => [
+                        ['if' => ['op' => '>=', 'value' => 4.8], 'result' => 100], // ร้านดีมาก
+                        ['if' => ['op' => '>=', 'value' => 4.5], 'result' => 80],  // ร้านดี
+                        ['if' => ['op' => '>=', 'value' => 4.0], 'result' => 60],  // ร้านปานกลาง
+                        ['if' => ['op' => '<', 'value' => 4.0], 'result' => 30]    // ร้านต้องปรับปรุง
+                    ]
+                ]
+            ]
+        ],
+        
+        [
+            'id' => 'experience_score',
+            'rules' => [
+                [
+                    'var' => 'years_active',
+                    'ranges' => [
+                        ['if' => ['op' => '>=', 'value' => 5], 'result' => 100],   // เก่าแก่
+                        ['if' => ['op' => '>=', 'value' => 3], 'result' => 75],    // ประสบการณ์ดี
+                        ['if' => ['op' => '>=', 'value' => 1], 'result' => 50],    // ประสบการณ์ปานกลาง
+                        ['if' => ['op' => '<', 'value' => 1], 'result' => 25]      // ใหม่
+                    ]
+                ]
+            ]
+        ],
+        
+        // รวมคะแนนร้านค้า
+        [
+            'id' => 'seller_score',
+            'formula' => '(seller_rating_score + experience_score) / 2',
+            'inputs' => ['seller_rating_score', 'experience_score']
+        ],
+        
+        // คะแนนจากสต็อกและความพร้อม (15%)
+        [
+            'id' => 'availability_score',
+            'switch' => 'stock_status',
+            'when' => [
+                ['if' => ['op' => '==', 'value' => 'in_stock'], 'result' => 100],      // มีสินค้า
+                ['if' => ['op' => '==', 'value' => 'low_stock'], 'result' => 70],      // สินค้าน้อย
+                ['if' => ['op' => '==', 'value' => 'pre_order'], 'result' => 50],      // พรีออเดอร์
+                ['if' => ['op' => '==', 'value' => 'out_of_stock'], 'result' => 0]     // หมดสต็อก
+            ]
+        ],
+        
+        // คะแนนจากความใหม่ของสินค้า (10%)
+        [
+            'id' => 'freshness_score',
+            'switch' => 'days_since_launch',
+            'when' => [
+                ['if' => ['op' => '<=', 'value' => 7], 'result' => 100],    // สินค้าใหม่มาก (1 สัปดาห์)
+                ['if' => ['op' => '<=', 'value' => 30], 'result' => 80],    // สินค้าใหม่ (1 เดือน)
+                ['if' => ['op' => '<=', 'value' => 90], 'result' => 60],    // สินค้าค่อนข้างใหม่ (3 เดือน)
+                ['if' => ['op' => '<=', 'value' => 365], 'result' => 40],   // สินค้าเก่า (1 ปี)
+                ['if' => ['op' => '>', 'value' => 365], 'result' => 20]     // สินค้าเก่ามาก
+            ]
+        ],
+        
+        // คำนวณคะแนนรวมแบบถ่วงน้ำหนัก
+        [
+            'id' => 'total_score',
+            'formula' => '(sales_score * 0.3) + (review_score * 0.25) + (seller_score * 0.2) + (availability_score * 0.15) + (freshness_score * 0.1)',
+            'inputs' => ['sales_score', 'review_score', 'seller_score', 'availability_score', 'freshness_score']
+        ],
+        
+        // จัดอันดับตามคะแนน
+        [
+            'id' => 'ranking_tier',
+            'switch' => 'total_score',
+            'when' => [
+                ['if' => ['op' => '>=', 'value' => 90], 'result' => 'S+'],  // สินค้าดีเด่น
+                ['if' => ['op' => '>=', 'value' => 80], 'result' => 'S'],   // สินค้าดีมาก
+                ['if' => ['op' => '>=', 'value' => 70], 'result' => 'A'],   // สินค้าดี
+                ['if' => ['op' => '>=', 'value' => 60], 'result' => 'B'],   // สินค้าปานกลาง
+                ['if' => ['op' => '>=', 'value' => 50], 'result' => 'C'],   // สินค้าพอใช้
+                ['if' => ['op' => '<', 'value' => 50], 'result' => 'D']     // สินค้าต้องปรับปรุง
+            ]
+        ]
+    ]
 ];
 
 // ข้อมูลสินค้าตัวอย่าง
 $products = [
-   [
-       'product_name' => 'iPhone 15 Pro',
-       'monthly_sales' => 3500,
-       'avg_rating' => 4.7,
-       'review_count' => 250,
-       'seller_rating' => 4.9,
-       'years_active' => 8,
-       'stock_status' => 'in_stock',
-       'days_since_launch' => 45
-   ],
-   [
-       'product_name' => 'Samsung Galaxy S24',
-       'monthly_sales' => 2800,
-       'avg_rating' => 4.5,
-       'review_count' => 180,
-       'seller_rating' => 4.6,
-       'years_active' => 5,
-       'stock_status' => 'low_stock',
-       'days_since_launch' => 30
-   ],
-   [
-       'product_name' => 'Xiaomi Redmi Note 13',
-       'monthly_sales' => 1200,
-       'avg_rating' => 4.2,
-       'review_count' => 120,
-       'seller_rating' => 4.3,
-       'years_active' => 3,
-       'stock_status' => 'in_stock',
-       'days_since_launch' => 15
-   ],
-   [
-       'product_name' => 'OPPO Find X6',
-       'monthly_sales' => 800,
-       'avg_rating' => 4.0,
-       'review_count' => 45,
-       'seller_rating' => 4.1,
-       'years_active' => 2,
-       'stock_status' => 'pre_order',
-       'days_since_launch' => 7
-   ],
-   [
-       'product_name' => 'Huawei P60',
-       'monthly_sales' => 350,
-       'avg_rating' => 3.8,
-       'review_count' => 20,
-       'seller_rating' => 3.9,
-       'years_active' => 1,
-       'stock_status' => 'out_of_stock',
-       'days_since_launch' => 120
-   ]
+    [
+        'product_name' => 'iPhone 15 Pro',
+        'monthly_sales' => 3500,
+        'avg_rating' => 4.7,
+        'review_count' => 250,
+        'seller_rating' => 4.9,
+        'years_active' => 8,
+        'stock_status' => 'in_stock',
+        'days_since_launch' => 45
+    ],
+    [
+        'product_name' => 'Samsung Galaxy S24',
+        'monthly_sales' => 2800,
+        'avg_rating' => 4.5,
+        'review_count' => 180,
+        'seller_rating' => 4.6,
+        'years_active' => 5,
+        'stock_status' => 'low_stock',
+        'days_since_launch' => 30
+    ],
+    [
+        'product_name' => 'Xiaomi Redmi Note 13',
+        'monthly_sales' => 1200,
+        'avg_rating' => 4.2,
+        'review_count' => 120,
+        'seller_rating' => 4.3,
+        'years_active' => 3,
+        'stock_status' => 'in_stock',
+        'days_since_launch' => 15
+    ],
+    [
+        'product_name' => 'OPPO Find X6',
+        'monthly_sales' => 800,
+        'avg_rating' => 4.0,
+        'review_count' => 45,
+        'seller_rating' => 4.1,
+        'years_active' => 2,
+        'stock_status' => 'pre_order',
+        'days_since_launch' => 7
+    ],
+    [
+        'product_name' => 'Huawei P60',
+        'monthly_sales' => 350,
+        'avg_rating' => 3.8,
+        'review_count' => 20,
+        'seller_rating' => 3.9,
+        'years_active' => 1,
+        'stock_status' => 'out_of_stock',
+        'days_since_launch' => 120
+    ]
 ];
 
 $ruleFlow = new RuleFlow();
@@ -603,41 +633,41 @@ echo "=== ระบบจัดอันดับสินค้าแบบอ�
 // ประมวลผลและเก็บผลลัพธ์
 $results = [];
 foreach ($products as $product) {
-   $result = $ruleFlow->evaluate($rankingConfig, $product);
-   $results[] = array_merge($product, $result);
+    $result = $ruleFlow->evaluate($rankingConfig, $product);
+    $results[] = array_merge($product, $result);
 }
 
 // เรียงลำดับตามคะแนนรวม
 usort($results, function($a, $b) {
-   return $b['total_score'] <=> $a['total_score'];
+    return $b['total_score'] <=> $a['total_score'];
 });
 
 // แสดงผลแบบตาราง
 echo sprintf("%-3s %-20s %-8s %-6s %-6s %-6s %-6s %-6s %-8s %-4s\n",
-   "#", "สินค้า", "คะแนนรวม", "ขาย", "รีวิว", "ร้าน", "สต็อก", "ใหม่", "สถานะ", "เกรด");
+    "#", "สินค้า", "คะแนนรวม", "ขาย", "รีวิว", "ร้าน", "สต็อก", "ใหม่", "สถานะ", "เกรด");
 echo str_repeat("-", 100) . "\n";
 
 foreach ($results as $index => $result) {
-   echo sprintf("%-3d %-20s %-8.1f %-6.0f %-6.0f %-6.0f %-6.0f %-6.0f %-8s %-4s\n",
-       $index + 1,
-       substr($result['product_name'], 0, 20),
-       $result['total_score'],
-       $result['sales_score'],
-       $result['review_score'],
-       $result['seller_score'],
-       $result['availability_score'],
-       $result['freshness_score'],
-       $result['stock_status'],
-       $result['ranking_tier']
-   );
+    echo sprintf("%-3d %-20s %-8.1f %-6.0f %-6.0f %-6.0f %-6.0f %-6.0f %-8s %-4s\n",
+        $index + 1,
+        substr($result['product_name'], 0, 20),
+        $result['total_score'],
+        $result['sales_score'],
+        $result['review_score'],
+        $result['seller_score'],
+        $result['availability_score'],
+        $result['freshness_score'],
+        $result['stock_status'],
+        $result['ranking_tier']
+    );
 }
 
 echo "\n" . str_repeat("=", 100) . "\n\n";
 
 // แสดงรายละเอียดสินค้าอันดับ 1
 $topProduct = $results[0];
-echo "สินค้าอันดับ 1: {$topProduct['product_name']}\n";
-echo "คะแนนรวม: {$topProduct['total_score']}/100 (เกรด {$topProduct['ranking_tier']})\n\n";
+echo "🏆 สินค้าอันดับ 1: {$topProduct['product_name']}\n";
+echo "📊 คะแนนรวม: {$topProduct['total_score']}/100 (เกรด {$topProduct['ranking_tier']})\n\n";
 
 echo "รายละเอียดคะแนน:\n";
 echo "• ยอดขาย (30%): {$topProduct['sales_score']}/100 ({$topProduct['monthly_sales']} ชิ้น/เดือน)\n";
@@ -647,13 +677,12 @@ echo "• สต็อก (15%): {$topProduct['availability_score']}/100 (สถ
 echo "• ความใหม่ (10%): {$topProduct['freshness_score']}/100 (เปิดตัว {$topProduct['days_since_launch']} วันที่แล้ว)\n";
 
 echo "\n" . str_repeat("=", 100) . "\n";
-
+?>
 ```
-
 
 ## สรุปข้อดีของการใช้ RuleFlow กับ Marketplace
 
-### ข้อดีหลัก
+### ✅ **ข้อดีหลัก**
 
 | ด้าน | ข้อดี | ตัวอย่าง |
 |------|------|----------|
@@ -663,22 +692,21 @@ echo "\n" . str_repeat("=", 100) . "\n";
 | **การบำรุงรักษา** | แยกธุรกิจจากโค้ด | Business user แก้กฎเองได้ |
 | **การทดสอบ** | ทดสอบกฎแยกจากระบบ | ทดสอบสูตรก่อนใช้จริง |
 
-### จุดเด่นสำหรับ Marketplace
+### 🎯 **จุดเด่นสำหรับ Marketplace**
 
-**Dynamic Pricing** - ปรับราคาตามสถานการณ์แบบ Real-time  
-**Smart Shipping** - คำนวณค่าส่งที่ยุติธรรมและแม่นยำ  
-**Product Ranking** - จัดอันดับสินค้าอย่างเป็นระบบ  
-**Customer Segmentation** - แบ่งกลุ่มลูกค้าอัตโนมัติ  
-**Promotion Rules** - จัดการโปรโมชั่นได้หลากหลาย
+- **Dynamic Pricing** - ปรับราคาตามสถานการณ์แบบ Real-time
+- **Smart Shipping** - คำนวณค่าส่งที่ยุติธรรมและแม่นยำ  
+- **Product Ranking** - จัดอันดับสินค้าอย่างเป็นระบบ
+- **Customer Segmentation** - แบ่งกลุ่มลูกค้าอัตโนมัติ
+- **Promotion Rules** - จัดการโปรโมชั่นได้หลากหลาย
 
-### การขยาย
+### 🚀 **การขยายผลต่อไป**
 
 RuleFlow สามารถนำไปใช้กับส่วนอื่นๆ ของ Marketplace ได้:
 
-- **ระบบอนุมัติผู้ขาย** - ตรวจสอบความน่าเชื่อถือ  
+- **ระบบอนุมัติผู้ขาย** - ตรวจสอบความน่าเชื่อถือ
 - **ระบบแนะนำสินค้า** - แนะนำตามพฤติกรรม  
-- **ระบบจัดการคลังสินค้า** - สั่งซื้อสต็อกอัตโนมัติ  
-- **ระบบรีวาร์ด** - คำนวณคะแนนสะสม  
+- **ระบบจัดการคลังสินค้า** - สั่งซื้อสต็อกอัตโนมัติ
+- **ระบบรีวาร์ด** - คำนวณคะแนนสะสม
 - **ระบบป้องกันการฉ้อโกง** - ตรวจจับพฤติกรรมผิดปกติ
 
-การใช้ RuleFlow ทำให้ Marketplace มีความยืดหยุ่นสูง ปรับเปลี่ยนได้ง่าย และมีความแม่นยำในการประมวลผลธุรกิจที่ซับซ้อน 
