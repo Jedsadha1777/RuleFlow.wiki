@@ -107,7 +107,7 @@ $pricingConfig = [
             'when' => [
                 ['if' => ['op' => '==', 'value' => true], 'result' => 0] // สินค้าใหม่ไม่ลด
             ],
-            'default' => '$total_discount' // ใช้ส่วนลดปกติ
+            'default' => 'total_discount' // ใช้ส่วนลดปกติ
         ],
         
         // คำนวณยอดหลังหักส่วนลด
