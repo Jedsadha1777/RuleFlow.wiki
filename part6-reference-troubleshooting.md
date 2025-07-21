@@ -490,6 +490,4 @@ graph TD
 
 ---
 
-**End of RuleFlow Guide**
-
-This comprehensive guide covers all aspects of RuleFlow from basic usage to production deployment. For additional support, refer to the project documentation and test suites included with the system.
+**Next:** [Part 7: Function Reference & Extensions →](part7-function-reference)
