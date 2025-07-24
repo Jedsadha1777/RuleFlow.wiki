@@ -190,10 +190,13 @@ $availabilityConfig = [
         
         // ปรับ occupancy ตามวัน - ใช้ built-in function
         [
-            'id' => 'day_adjustment',
-            'formula' => 'is_weekend_day ? 1.3 : 1.0', // Weekend +30%
-            'inputs' => ['is_weekend_day']
-        ],
+            "id": "day_adjustment",
+            "switch": "is_weekend_day",
+            "when": [
+                ["if": {"op": "==", "value": true}, "result": 1.3] // Weekend +30%
+            ],
+            "default": 1.0
+        ]
         
         // เช็คว่าเป็นเทศกาลไหม
         [
