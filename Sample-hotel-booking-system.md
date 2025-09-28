@@ -971,6 +971,166 @@ foreach ($cancellations as $cancellation) {
 ?>
 ```
 
+## Edge Cases & Additional Scenarios
+
+### **Essential Additions for Production**
+
+These scenarios occur frequently in real hotel operations and should be implemented to make the system production-ready.
+
+#### 1. Guest Count Validation & Extra Bed Charges
+
+**Problem:** Room types have standard guest limits, but customers often exceed capacity requiring extra bed fees.
+
+```mermaid
+graph TD
+    A[Guest Count Check] --> B{Guests > Room Capacity?}
+    B -->|No| C[Normal Price]
+    B -->|Yes| D[Calculate Extra Bed Fee]
+    D --> E[800 THB per extra guest/night]
+    C --> F[Add to Total Price]
+    E --> F
+```
+
+```php
+// Add to Room Pricing System (RuleFlow #2)
+
+[
+    'id' => 'max_guests_per_room',
+    'switch' => 'room_type',
+    'when' => [
+        ['if' => ['op' => '==', 'value' => 'standard'], 'result' => 2],     // Standard: 2 guests
+        ['if' => ['op' => '==', 'value' => 'deluxe'], 'result' => 3],       // Deluxe: 3 guests  
+        ['if' => ['op' => '==', 'value' => 'suite'], 'result' => 4],        // Suite: 4 guests
+        ['if' => ['op' => '==', 'value' => 'presidential'], 'result' => 6]  // Presidential: 6 guests
+    ],
+    'default' => 2
+],
+
+[
+    'id' => 'extra_guests_count',
+    'formula' => 'max(0, guest_count - max_guests_per_room)', // Built-in: max
+    'inputs' => ['guest_count', 'max_guests_per_room']
+],
+
+[
+    'id' => 'total_extra_bed_fee',
+    'formula' => 'extra_guests_count * 800 * nights', // 800 THB per extra guest per night
+    'inputs' => ['extra_guests_count', 'nights']
+]
+
+// Built-in Functions used: max()
+```
+
+#### 2. Tax & Service Charge Calculations
+
+**Problem:** All hotel bookings must include mandatory taxes and service charges by law.
+
+```mermaid
+graph TD
+    A[Room Price + Extra Fees] --> B[Subtotal]
+    B --> C[+ Service Charge 10%]
+    C --> D[+ VAT 7%]
+    D --> E[Grand Total]
+```
+
+```php
+// Add to Room Pricing System (RuleFlow #2) - Final calculations
+
+[
+    'id' => 'subtotal_before_tax',
+    'formula' => '(final_price_per_night * nights * rooms) + total_extra_bed_fee',
+    'inputs' => ['final_price_per_night', 'nights', 'rooms', 'total_extra_bed_fee']
+],
+
+[
+    'id' => 'service_charge',
+    'formula' => 'subtotal_before_tax * 0.10', // 10% service charge
+    'inputs' => ['subtotal_before_tax']
+],
+
+[
+    'id' => 'subtotal_with_service',
+    'formula' => 'subtotal_before_tax + service_charge',
+    'inputs' => ['subtotal_before_tax', 'service_charge']
+],
+
+[
+    'id' => 'vat_amount',
+    'formula' => 'subtotal_with_service * 0.07', // 7% VAT
+    'inputs' => ['subtotal_with_service']
+],
+
+[
+    'id' => 'grand_total',
+    'formula' => 'subtotal_with_service + vat_amount',
+    'inputs' => ['subtotal_with_service', 'vat_amount']
+]
+```
+
+### **Optional Enhancements**
+
+#### 3. Early Check-in & Late Check-out Fees
+
+```php
+[
+    'id' => 'early_checkin_fee',
+    'switch' => 'is_early_checkin',
+    'when' => [
+        ['if' => ['op' => '==', 'value' => true], 'result' => '$base_price * 0.5'] // 50% of room rate
+    ],
+    'default' => 0
+],
+
+[
+    'id' => 'late_checkout_fee',
+    'switch' => 'is_late_checkout', 
+    'when' => [
+        ['if' => ['op' => '==', 'value' => true], 'result' => '$base_price * 0.3'] // 30% of room rate
+    ],
+    'default' => 0
+]
+```
+
+#### 4. Channel-based Pricing
+
+```php
+[
+    'id' => 'channel_multiplier',
+    'switch' => 'booking_channel',
+    'when' => [
+        ['if' => ['op' => '==', 'value' => 'direct_website'], 'result' => 0.95],    // 5% discount
+        ['if' => ['op' => '==', 'value' => 'booking_com'], 'result' => 1.15],      // 15% markup
+        ['if' => ['op' => '==', 'value' => 'corporate'], 'result' => 0.85]         // 15% discount
+    ],
+    'default' => 1.0
+]
+```
+
+### **Enhanced Complete Example**
+
+```php
+// Enhanced booking with edge cases
+$complexBooking = [
+    'booking_id' => 'BK004',
+    'room_type' => 'deluxe',
+    'guest_count' => 4, // Exceeds deluxe capacity of 3
+    'nights' => 3,
+    'rooms' => 2,
+    'check_in_date' => '2024-12-25',
+    'member_level' => 'gold'
+];
+
+echo "=== Enhanced Hotel Pricing with Edge Cases ===\n";
+$result = $ruleFlow->evaluate($enhancedPricingConfig, $complexBooking);
+
+echo "Guest Count: {$complexBooking['guest_count']} (Max: {$result['max_guests_per_room']})\n";
+echo "Extra Bed Charges: " . number_format($result['total_extra_bed_fee']) . " THB\n";
+echo "Subtotal: " . number_format($result['subtotal_before_tax']) . " THB\n";
+echo "Service Charge (10%): " . number_format($result['service_charge']) . " THB\n";  
+echo "VAT (7%): " . number_format($result['vat_amount']) . " THB\n";
+echo "💰 Grand Total: " . number_format($result['grand_total']) . " THB\n";
+```
+
 ## Summary of RuleFlow Benefits for Hotel Booking System
 
 ### **Key Advantages**
