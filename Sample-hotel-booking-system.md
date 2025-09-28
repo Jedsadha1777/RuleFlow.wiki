@@ -971,31 +971,31 @@ foreach ($cancellations as $cancellation) {
 ?>
 ```
 
-## สรุปข้อดีของ RuleFlow กับระบบจองโรงแรม
+## Summary of RuleFlow Benefits for Hotel Booking System
 
-### **ข้อดีหลัก**
+### **Key Advantages**
 
-| ด้าน | ข้อดี | ตัวอย่าง |
+| Aspect | Benefit | Example |
 |------|------|----------|
-| **ความซับซ้อน** | จัดการกฎที่ซับซ้อนได้ง่าย | ราคาแปรผันตามหลายปัจจัย |
-| **ความยืดหยุ่น** | เปลี่ยนนโยบายได้ทันที | ปรับโปรโมชั่นตามฤดูกาล |
-| **ความโปร่งใส** | เห็นการคำนวณทุกขั้นตอน | ลูกค้าเข้าใจว่าได้ส่วนลดทำไม |
-| **การจัดการ** | Business user แก้ไขเองได้ | Revenue Manager ปรับราคาเอง |
-| **ความแม่นยำ** | คำนวณถูกต้องทุกครั้ง | ไม่มีข้อผิดพลาดจากการคำนวณ |
+| **Complexity** | Handles complex rules easily | Price varies by multiple factors |
+| **Flexibility** | Change policies instantly | Adjust promotions by season |
+| **Transparency** | See every calculation step | Customer understands discount reasons |
+| **Management** | Business users can modify | Revenue Manager adjusts prices |
+| **Accuracy** | Calculates correctly every time | No calculation errors |
 
-### **การประยุกต์ใช้จริง**
+### **Real-world Applications**
 
-- **Revenue Management** - ปรับราคาตาม demand และ supply
-- **Customer Segmentation** - แบ่งกลุ่มลูกค้าและให้สิทธิพิเศษ
-- **Inventory Control** - จัดการห้องว่างแบบ dynamic
-- **Loyalty Program** - คำนวณคะแนนและสิทธิประโยชน์
-- **Risk Management** - นโยบายยกเลิกที่ยุติธรรม
+- **Revenue Management** - Adjust pricing based on demand and supply
+- **Customer Segmentation** - Group customers and provide special benefits
+- **Inventory Control** - Manage room availability dynamically
+- **Loyalty Program** - Calculate points and benefits
+- **Risk Management** - Fair cancellation policies
 
-### **การขยายผลต่อไป**
+### **Future Extensions**
 
-- **Personalized Offers** - ข้อเสนอเฉพาะบุคคล
-- **Group Booking** - กฎพิเศษสำหรับการจองกลุ่ม
-- **Channel Management** - ราคาต่างกันตาม booking channel
-- **Dynamic Packages** - แพ็กเกจที่เปลี่ยนแปลงตามความต้องการ
+- **Personalized Offers** - Individual customer offers
+- **Group Booking** - Special rules for group bookings
+- **Channel Management** - Different prices by booking channel
+- **Dynamic Packages** - Packages that change based on demand
 
-RuleFlow ทำให้ระบบจองโรงแรมมีความยืดหยุ่น สามารถตอบสนองการเปลี่ยนแปลงของตลาดได้อย่างรวดเร็ว และสร้างประสบการณ์ที่ดีให้กับลูกค้า! 🌟
+RuleFlow makes hotel booking systems flexible, able to respond quickly to market changes, and creates great customer experiences! 🌟
